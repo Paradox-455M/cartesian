@@ -28,6 +28,10 @@ This directory is its own git repository. Do not stage, commit or clean unless a
 
 **Tracks.** Shared pages and components take a `Track` (`src/tracks/`: chapters, lessons, session lookup, practice items, UI wording) and must not import DSA or HLD data directly. That also keeps each track a separate download: `useTrack` imports it dynamically, and one static import of its data from shared code (`App`, hooks, components) pulls it back into the main bundle. Routing takes chapter limits from `tracks/counts.ts` for the same reason. Add wording or behaviour that differs by track to the `Track` type, not as `id === "hld"` branches.
 
+**Loading.** The roadmap does not download chapter code: `App` asks for the track, `ChapterPage` and the lesson text (`tracks/lessons.ts`) together, through `hooks/useLoaded.ts`. Chapters deliberately avoid `Suspense`, which delays showing content.
+
+**Security headers** are in `vercel.json`. The CSP allows only same-origin assets (fonts are self-hosted), so a new third-party resource must be added there.
+
 **Data flow:** `track.sessionById` → `ChapterPage` picks an algorithm → `Session` (keyed by `algo.id`, owns the editable input, memoizes the trace) → `usePlayback` cursor → `CodePane`, the views, `Scrubber`. `InputEditor` is generated from `Algorithm.fields`; graph algorithms additionally set `graph` and keep a `GraphInput` under `input.graph`.
 
 **Visual state** is whichever of `array`, `grid`, `tree`, `list`, `stacks`, `graph`, `arch` a frame carries (plus `aux` lists for queues and call stacks). A new kind needs a type in `engine/types.ts`, a view component and a render branch in `Session.tsx`.

@@ -9,6 +9,21 @@ const EMPTY: Solved = {};
 
 let cache: { raw: string | null; value: Solved } = { raw: null, value: EMPTY };
 
+/** Storage can hold anything, so only well-formed `slug → date` entries are kept. */
+export function parseProgress(raw: string | null): Solved {
+  try {
+    const solved: unknown = raw ? JSON.parse(raw)?.solved : null;
+    if (!solved || typeof solved !== "object" || Array.isArray(solved)) return EMPTY;
+    return Object.fromEntries(
+      Object.entries(solved).filter(
+        ([, day]) => typeof day === "string" && /^\d{4}-\d{2}-\d{2}$/.test(day),
+      ),
+    ) as Solved;
+  } catch {
+    return EMPTY;
+  }
+}
+
 function read(): Solved {
   let raw: string | null = null;
   try {
@@ -17,14 +32,7 @@ function read(): Solved {
     return cache.value; // storage blocked: keep whatever this session has
   }
   if (raw === cache.raw) return cache.value;
-  let value: Solved = EMPTY;
-  try {
-    const parsed = raw ? JSON.parse(raw) : null;
-    if (parsed && typeof parsed === "object" && parsed.solved && typeof parsed.solved === "object")
-      value = parsed.solved;
-  } catch {
-    value = EMPTY;
-  }
+  const value = parseProgress(raw);
   cache = { raw, value };
   return value;
 }

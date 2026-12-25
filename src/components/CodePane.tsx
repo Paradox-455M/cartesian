@@ -1,4 +1,4 @@
-import type { ReactNode } from "react";
+import { memo, useCallback, useLayoutEffect, useRef, type ReactNode } from "react";
 import type { Frame, Scalar } from "../engine/types";
 
 const KEYWORDS = new Set([
@@ -81,7 +81,7 @@ function renderLine(text: string, vars: Record<string, Scalar>, live: boolean): 
           {tok}
         </span>,
       );
-    else if (ident && ident in vars && text[m.index + tok.length] !== "(") {
+    else if (ident && Object.hasOwn(vars, ident) && text[m.index + tok.length] !== "(") {
       out.push(
         <span key={k++} className="tk-var">
           {tok}
@@ -100,31 +100,72 @@ interface Props {
   onJumpToLine(line: number): void;
 }
 
+interface LineProps {
+  n: number;
+  text: string;
+  vars: Record<string, Scalar>;
+  /** The variables this line mentions, with their values: the line re-renders only when it changes. */
+  values: string;
+  current: boolean;
+  previous: boolean;
+  onJump(line: number): void;
+}
+
+const CodeLine = memo(
+  function CodeLine({ n, text, vars, current, previous, onJump }: LineProps) {
+    const cls = ["code-line", current && "is-current", previous && "is-prev"]
+      .filter(Boolean)
+      .join(" ");
+    return (
+      <div
+        className={cls}
+        aria-current={current ? "step" : undefined}
+        onClick={() => onJump(n)}
+        title="Jump to the next time this line runs"
+      >
+        <span className="gutter">{n}</span>
+        <span className="marker" aria-hidden>
+          {current ? "▸" : ""}
+        </span>
+        <code>{renderLine(text, vars, current)}</code>
+      </div>
+    );
+  },
+  (a, b) =>
+    a.text === b.text &&
+    a.values === b.values &&
+    a.current === b.current &&
+    a.previous === b.previous,
+);
+
 export function CodePane({ source, frame, prevLine, onJumpToLine }: Props) {
-  const lines = source.split("\n");
   const vars = frame?.vars ?? {};
+  // A stable callback, so that a new one on each step does not re-render every line.
+  const jump = useRef(onJumpToLine);
+  useLayoutEffect(() => {
+    jump.current = onJumpToLine;
+  });
+  const onJump = useCallback((line: number) => jump.current(line), []);
   return (
     <pre className="code" aria-label="Algorithm source">
-      {lines.map((text, i) => {
+      {source.split("\n").map((text, i) => {
         const n = i + 1;
         const current = frame?.line === n;
-        const cls = ["code-line", current && "is-current", !current && prevLine === n && "is-prev"]
-          .filter(Boolean)
-          .join(" ");
+        const values = (text.match(/[A-Za-z_]\w*/g) ?? [])
+          .filter((word) => Object.hasOwn(vars, word))
+          .map((word) => `${word}=${show(vars[word])}`)
+          .join();
         return (
-          <div
+          <CodeLine
             key={n}
-            className={cls}
-            aria-current={current ? "step" : undefined}
-            onClick={() => onJumpToLine(n)}
-            title="Jump to the next time this line runs"
-          >
-            <span className="gutter">{n}</span>
-            <span className="marker" aria-hidden>
-              {current ? "▸" : ""}
-            </span>
-            <code>{renderLine(text, vars, current)}</code>
-          </div>
+            n={n}
+            text={text}
+            vars={vars}
+            values={values}
+            current={current}
+            previous={!current && prevLine === n}
+            onJump={onJump}
+          />
         );
       })}
     </pre>

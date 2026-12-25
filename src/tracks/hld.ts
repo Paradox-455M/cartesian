@@ -1,5 +1,4 @@
 import { hldChapters, OPEN_CHAPTERS } from "../hld/chapters";
-import { hldLessonFor } from "../hld/lessons";
 import { questions } from "../hld/questions";
 import { scenarioById } from "../hld/scenarios";
 import { hrefFor } from "../hooks/useRoute";
@@ -12,7 +11,6 @@ export const hld: Track = {
   id: "hld",
   chapters: hldChapters,
   openCount: OPEN_CHAPTERS,
-  lessonFor: hldLessonFor,
   sessionById: scenarioById,
   items: questions.map((q) => ({
     chapter: q.chapter,

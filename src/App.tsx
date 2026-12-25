@@ -1,14 +1,17 @@
 import { lazy, Suspense, useCallback, useState } from "react";
+import { ErrorBoundary } from "./components/ErrorBoundary";
 import { TableOfContents } from "./components/TableOfContents";
+import { useLoaded } from "./hooks/useLoaded";
+import { PracticePage } from "./pages/PracticePage";
 import { useProgress } from "./hooks/useProgress";
 import { hrefFor, useRoute } from "./hooks/useRoute";
-import { ChapterPage } from "./pages/ChapterPage";
-import { PracticePage } from "./pages/PracticePage";
 import { RoadmapPage } from "./pages/RoadmapPage";
 import { useTrack } from "./tracks";
+import { lessonLoaders } from "./tracks/lessons";
 import { OPEN } from "./tracks/counts";
 import { uniqueItems, type TrackId } from "./tracks/types";
 
+const loadChapterPage = () => import("./pages/ChapterPage").then((m) => m.ChapterPage);
 /** Carries the HLD questions, so it is downloaded with that track rather than up front. */
 const QuestionPage = lazy(() =>
   import("./pages/QuestionPage").then((m) => ({ default: m.QuestionPage })),
@@ -28,6 +31,14 @@ export default function App() {
   const closeToc = useCallback(() => setTocOpen(false), []);
   const id = route.track;
   const { track, failed } = useTrack(id);
+
+  // Asked for together with the track, so that none of the three waits for another.
+  const inChapter = route.page === "chapter";
+  const chapterPage = useLoaded(inChapter ? loadChapterPage : null);
+  const lessons = useLoaded(inChapter ? lessonLoaders[id] : null);
+  const ChapterPage = chapterPage.value;
+  const lessonFor = lessons.value;
+  const ready = track && (!inChapter || (ChapterPage && lessonFor));
 
   const pickRandom = () => {
     if (!track) return;
@@ -109,8 +120,8 @@ export default function App() {
         </nav>
       </header>
 
-      {!track ? (
-        failed ? (
+      {!ready ? (
+        failed || chapterPage.failed || lessons.failed ? (
           <p className="muted empty-state" role="alert">
             This section could not be downloaded.{" "}
             <button className="ghost" onClick={() => window.location.reload()}>
@@ -122,36 +133,44 @@ export default function App() {
         )
       ) : (
         <>
-          {route.page === "roadmap" && (
-            <RoadmapPage track={track} solved={solved} onRandom={pickRandom} />
-          )}
-          {route.page === "practice" && (
-            <PracticePage
-              key={id}
-              track={track}
-              solved={solved}
-              onToggle={toggle}
-              onReset={reset}
-              highlight={highlight}
-              onRandom={pickRandom}
-            />
-          )}
-          {route.page === "chapter" && (
-            <ChapterPage
-              key={`${id}-${route.n}`}
-              track={track}
-              n={route.n}
-              solved={solved}
-              onToggle={toggle}
-              onOpenContents={() => setTocOpen(true)}
-              keysEnabled={!tocOpen}
-            />
-          )}
-          {route.page === "question" && (
+          <ErrorBoundary key={window.location.hash}>
             <Suspense fallback={loading}>
-              <QuestionPage key={route.slug} slug={route.slug} solved={solved} onToggle={toggle} />
+              {route.page === "roadmap" && (
+                <RoadmapPage track={track} solved={solved} onRandom={pickRandom} />
+              )}
+              {route.page === "practice" && (
+                <PracticePage
+                  key={id}
+                  track={track}
+                  solved={solved}
+                  onToggle={toggle}
+                  onReset={reset}
+                  highlight={highlight}
+                  onRandom={pickRandom}
+                />
+              )}
+              {route.page === "chapter" && ChapterPage && lessonFor && (
+                <ChapterPage
+                  key={`${id}-${route.n}`}
+                  track={track}
+                  n={route.n}
+                  lesson={lessonFor(route.n)!}
+                  solved={solved}
+                  onToggle={toggle}
+                  onOpenContents={() => setTocOpen(true)}
+                  keysEnabled={!tocOpen}
+                />
+              )}
+              {route.page === "question" && (
+                <QuestionPage
+                  key={route.slug}
+                  slug={route.slug}
+                  solved={solved}
+                  onToggle={toggle}
+                />
+              )}
             </Suspense>
-          )}
+          </ErrorBoundary>
 
           <TableOfContents
             track={track}

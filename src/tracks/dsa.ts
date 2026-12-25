@@ -1,5 +1,4 @@
 import { chapters } from "../content/chapters";
-import { lessonFor } from "../content/lessons";
 import { leetcodeUrl, problemBySlug, problems } from "../content/problems";
 import { algorithmById } from "../engine/registry";
 import { OPEN } from "./counts";
@@ -9,7 +8,6 @@ export const dsa: Track = {
   id: "dsa",
   chapters,
   openCount: OPEN.dsa,
-  lessonFor,
   sessionById: algorithmById,
   problemFor: (slug) => {
     const p = problemBySlug(slug);

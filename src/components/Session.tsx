@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import type { Algorithm, Frame, GraphInput, Scalar } from "../engine/types";
 import { usePlayback } from "../hooks/usePlayback";
 import type { Track } from "../tracks/types";
@@ -29,6 +29,12 @@ export function Session({ algo, problemFor, keysEnabled }: Props) {
   const pb = usePlayback(frames.length);
   const frame = frames[pb.index];
   const prev = frames[pb.index - 1];
+  const arch = useMemo(() => algo.arch?.(input), [algo, input]);
+  // Read through a ref, so the key listener is attached once rather than on every step.
+  const playback = useRef(pb);
+  useEffect(() => {
+    playback.current = pb;
+  });
 
   const jumpToLine = (line: number) => {
     const n = frames.length;
@@ -45,6 +51,7 @@ export function Session({ algo, problemFor, keysEnabled }: Props) {
   useEffect(() => {
     if (!keysEnabled) return;
     const onKey = (e: KeyboardEvent) => {
+      const pb = playback.current;
       const t = e.target as HTMLElement;
       if (t.closest("input, select, textarea, button, summary")) return;
       if (e.key === " ") {
@@ -60,7 +67,7 @@ export function Session({ algo, problemFor, keysEnabled }: Props) {
     };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
-  }, [pb, keysEnabled]);
+  }, [keysEnabled]);
 
   const vars = Object.entries(frame?.vars ?? {});
   const lc = algo.leetcode ? problemFor?.(algo.leetcode) : undefined;
@@ -111,7 +118,7 @@ export function Session({ algo, problemFor, keysEnabled }: Props) {
 
         <div className="panel viz-panel">
           <div className="viz">
-            {frame?.arch && algo.arch && <ArchView input={algo.arch(input)} state={frame.arch} />}
+            {frame?.arch && arch && <ArchView input={arch} state={frame.arch} />}
             {frame?.graph && graphInput && (
               <GraphView
                 input={graphInput}

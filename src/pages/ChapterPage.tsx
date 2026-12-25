@@ -4,21 +4,30 @@ import { ProblemList, ProgressBar } from "../components/ProblemList";
 import { Session } from "../components/Session";
 import type { Solved } from "../hooks/useProgress";
 import { hrefFor } from "../hooks/useRoute";
+import type { Lesson } from "../content/lessonTypes";
 import { itemsFor, type Track } from "../tracks/types";
 
 interface Props {
   track: Track;
   n: number;
+  lesson: Lesson;
   solved: Solved;
   onToggle(slug: string): void;
   onOpenContents(): void;
   keysEnabled: boolean;
 }
 
-export function ChapterPage({ track, n, solved, onToggle, onOpenContents, keysEnabled }: Props) {
+export function ChapterPage({
+  track,
+  n,
+  lesson,
+  solved,
+  onToggle,
+  onOpenContents,
+  keysEnabled,
+}: Props) {
   const { chapters } = track;
   const chapter = chapters[n - 1];
-  const lesson = track.lessonFor(n)!;
   const [picked, setPicked] = useState<string | null>(null);
   const activeId =
     picked && chapter.algorithmIds.includes(picked) ? picked : chapter.algorithmIds[0];

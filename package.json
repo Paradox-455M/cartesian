@@ -12,6 +12,9 @@
     "format": "prettier --write src index.html vite.config.ts"
   },
   "dependencies": {
+    "@fontsource-variable/inter": "^6.0.0",
+    "@fontsource/ibm-plex-mono": "^6.0.0",
+    "@fontsource/instrument-serif": "^6.0.0",
     "mermaid": "^13.0.0",
     "react": "^19.3.0",
     "react-dom": "^19.3.0"

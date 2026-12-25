@@ -1,6 +1,5 @@
 import type { Chapter } from "../content/chapters";
 import type { Difficulty } from "../content/problems";
-import type { Lesson } from "../content/lessonTypes";
 import type { Algorithm } from "../engine/types";
 
 export type TrackId = "dsa" | "hld";
@@ -22,7 +21,6 @@ export interface Track {
   chapters: Chapter[];
   /** Chapters 1..openCount have content; the rest are announced only. */
   openCount: number;
-  lessonFor(n: number): Lesson | undefined;
   sessionById(id: string): Algorithm | undefined;
   items: PracticeItem[];
   /** The external problem a session's algorithm solves, if the track has them. */
