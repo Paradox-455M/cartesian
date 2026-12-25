@@ -1,0 +1,51 @@
+import { useCallback, useEffect, useState } from "react";
+import { OPEN } from "../tracks/counts";
+import type { TrackId } from "../tracks/types";
+
+export type Route =
+  | { track: TrackId; page: "roadmap" }
+  | { track: TrackId; page: "practice" }
+  | { track: TrackId; page: "chapter"; n: number }
+  | { track: "hld"; page: "question"; slug: string };
+
+export function parseHash(hash: string): Route {
+  const track: TrackId = /^#\/hld(\/|$)/.test(hash) ? "hld" : "dsa";
+  const path = track === "hld" ? hash.slice("#/hld".length) : hash.slice(1);
+  const ch = path.match(/^\/chapter\/(\d+)$/);
+  if (ch) {
+    const n = Number(ch[1]);
+    return n >= 1 && n <= OPEN[track] ? { track, page: "chapter", n } : { track, page: "roadmap" };
+  }
+  const q = path.match(/^\/question\/([a-z0-9-]+)$/);
+  if (q && track === "hld") return { track, page: "question", slug: q[1] };
+  if (path === "/practice") return { track, page: "practice" };
+  return { track, page: "roadmap" };
+}
+
+export function hrefFor(r: Route) {
+  const base = r.track === "hld" ? "#/hld" : "#";
+  if (r.page === "chapter") return `${base}/chapter/${r.n}`;
+  if (r.page === "question") return `${base}/question/${r.slug}`;
+  if (r.page === "practice") return `${base}/practice`;
+  return r.track === "hld" ? "#/hld" : "#/";
+}
+
+/** Hash routing: #/, #/practice, #/chapter/N, and the same under #/hld plus #/hld/question/<slug>. Survives reloads and is linkable. */
+export function useRoute() {
+  const [route, setRoute] = useState(() => parseHash(window.location.hash));
+
+  useEffect(() => {
+    const onHash = () => {
+      setRoute(parseHash(window.location.hash));
+      window.scrollTo({ top: 0 });
+    };
+    window.addEventListener("hashchange", onHash);
+    return () => window.removeEventListener("hashchange", onHash);
+  }, []);
+
+  const go = useCallback((r: Route) => {
+    window.location.hash = hrefFor(r);
+  }, []);
+
+  return [route, go] as const;
+}

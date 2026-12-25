@@ -1,0 +1,8 @@
+node_modules
+dist
+*.tsbuildinfo
+.DS_Store
+
+# local research notes and third-party captures
+evidence/
+EVIDENCE.md

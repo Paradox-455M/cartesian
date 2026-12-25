@@ -1,0 +1,213 @@
+import { depth, dive } from "./deepDives1to5";
+import type { QuestionDepth } from "./types";
+
+export const deepDives16to20: Record<string, QuestionDepth> = {
+  "live-comments": depth(
+    "Outgoing bandwidth on the gateways. Sample harder, batch and compress before adding machines.",
+    dive(
+      "Fan-out",
+      "Each comment has a million readers.",
+      "Send every comment to every viewer.",
+      "Sample to a readable rate, publish once per gateway and batch a few times a second.",
+      "No one sees every comment.",
+    ),
+    dive(
+      "Moderation",
+      "Abusive text must not reach a million screens.",
+      "Check synchronously with every slow filter.",
+      "Run fast filters before publishing and slower checks after, with a delete event that removes a comment from screens.",
+      "Something bad may be visible briefly.",
+    ),
+  ),
+  "chat-service": depth(
+    "Gateway connections and fan-out for large groups. Deliver to large groups by having clients pull.",
+    dive(
+      "Ordering and gaps",
+      "Retries and reconnects reorder messages.",
+      "Order by the sender's clock.",
+      "Assign a sequence per conversation at the server; a client that sees a gap asks for the missing range.",
+      "One sequencer per conversation.",
+    ),
+    dive(
+      "Offline and multiple devices",
+      "Each device has seen a different amount.",
+      "Delete a message once any device receives it.",
+      "Keep messages with a last-received position per device.",
+      "Storage and per-device state.",
+    ),
+    dive(
+      "Presence",
+      "Showing who is online can cost more than messaging.",
+      "Broadcast each change to every contact.",
+      "Send presence only for open conversations, and tolerate a delay before showing someone as gone.",
+      "Presence is approximate.",
+    ),
+  ),
+  "ride-hailing": depth(
+    "Location updates, then hot areas such as a stadium emptying. Partition by map cell and split busy cells.",
+    dive(
+      "A quarter of a million updates a second",
+      "Every driver reports position every few seconds.",
+      "Write each update to the main database and its index.",
+      "Keep only the latest position in memory, partitioned by area, and append the trip path to a log in batches.",
+      "Positions are lost on a crash and reappear within seconds.",
+    ),
+    dive(
+      "One driver, one ride",
+      "Two nearby riders match the same driver.",
+      "Pick the driver, then update their status.",
+      "Claim with a conditional update from `available` to `offered`, with an expiry; offer to the next driver if it lapses.",
+      "A contested request takes a little longer.",
+    ),
+    dive(
+      "Borders between partitions",
+      "A rider stands where two areas meet.",
+      "Search only the rider's partition.",
+      "Query the neighbouring cells too, and hand drivers over as they cross.",
+      "Some queries touch several servers.",
+    ),
+  ),
+  "single-scheduler-leader": depth(
+    "Nothing about load. The weak point is a paused leader acting after its lease has gone.",
+    dive(
+      "Work after losing leadership",
+      "A long pause lets another instance take over.",
+      "Check `am I leader` once at the start.",
+      "Carry a fencing token on every write, or commit the check and the charge together.",
+      "The billing store must enforce it.",
+    ),
+    dive(
+      "Resuming halfway",
+      "The leader dies after billing half the customers.",
+      "Start again from the beginning.",
+      "Record each charge by customer and period with a unique key, so a rerun skips what is done.",
+      "A record per charge.",
+    ),
+  ),
+  "configuration-store": depth(
+    "Watch fan-out: one change wakes every server. Put caching relays between the servers and the consensus group.",
+    dive(
+      "Missing no change",
+      "A watcher disconnects while values change.",
+      "Notify and forget.",
+      "Watch from a version number; if it is too old, reload a full snapshot.",
+      "History must be kept for a while.",
+    ),
+    dive(
+      "Changing several keys together",
+      "Readers see one new value and one old.",
+      "Write keys one by one.",
+      "Commit them in one transaction with one version, or publish an immutable bundle and switch a pointer.",
+      "Larger updates.",
+    ),
+  ),
+  "food-order-checkout": depth(
+    "The slowest outside party, usually the payment provider or restaurant. Accept the order and continue asynchronously.",
+    dive(
+      "Unknown outcomes",
+      "A call times out.",
+      "Treat it as failed and undo, though it may have succeeded.",
+      "Record `unknown`, query by idempotency key and only then continue or compensate.",
+      "Orders wait in an extra state.",
+    ),
+    dive(
+      "Nobody answers",
+      "The restaurant never accepts.",
+      "Wait indefinitely with money held.",
+      "Give each state a deadline; on expiry cancel and release the authorisation.",
+      "Timers to store and run reliably.",
+    ),
+  ),
+  "money-ledger": depth(
+    "Hot accounts, then the size of the entry table. Split busy balances and archive old entries by period.",
+    dive(
+      "Spending the same money twice",
+      "Two transfers read the same balance.",
+      "Check the balance, then write.",
+      "A conditional debit that succeeds only if funds remain, in the same transaction as both entries.",
+      "Transfers on one wallet queue.",
+    ),
+    dive(
+      "Crossing shards",
+      "The two wallets live on different databases.",
+      "Debit one and hope the credit works.",
+      "Move money through a transit account in two local transactions, driven by an outbox, with a unique key on each step.",
+      "Money is visibly in transit.",
+    ),
+    dive(
+      "Finding errors",
+      "A bug can corrupt balances silently.",
+      "Trust the balance column.",
+      "Recompute from immutable entries on a schedule and correct with new entries, never edits.",
+      "Extra batch work.",
+    ),
+  ),
+  "flaky-payment-provider": depth(
+    "Your own worker pool. Once it is bounded, the next limit is the queue of pending orders and how fast it drains.",
+    dive(
+      "Recovering without a flood",
+      "The provider returns and thousands of pending payments are waiting.",
+      "Send them all at once.",
+      "Drain at a controlled rate, probe with a few first and drop orders too old to honour.",
+      "A longer tail of pending orders.",
+    ),
+    dive(
+      "When the breaker trips",
+      "Errors vary by card type or region.",
+      "One breaker for everything, so one bad route blocks all.",
+      "Separate breakers per route, and count only failures that signal the provider's health, not declined cards.",
+      "More state to watch.",
+    ),
+  ),
+  "overload-protection": depth(
+    "Whatever cannot scale quickly, usually the database. Keep its load bounded and let the edge absorb the rest.",
+    dive(
+      "Choosing what to refuse",
+      "Not every request matters equally.",
+      "Refuse at random once servers are full.",
+      "Tag requests by importance at the edge and shed the lowest first, so checkout survives.",
+      "Priorities must be agreed and maintained.",
+    ),
+    dive(
+      "Work nobody wants",
+      "Queued requests are served after callers gave up.",
+      "A long first-in, first-out queue.",
+      "Bound the queue, drop requests past their deadline and consider newest first under overload.",
+      "Some requests are dropped that could have waited.",
+    ),
+  ),
+  "metrics-system": depth(
+    "Series count, which drives memory, more than points per second.",
+    dive(
+      "Storing points compactly",
+      "Raw timestamps and numbers take 16 bytes a point.",
+      "A row per point in a general database.",
+      "Group by series into time blocks and store the differences between successive times and values.",
+      "Recent data must be buffered and logged before it is compressed.",
+    ),
+    dive(
+      "Percentiles across servers",
+      "A fleet-wide p99 cannot be averaged from each server's p99.",
+      "Average them.",
+      "Record histograms and add the buckets, then compute the percentile.",
+      "Precision depends on bucket boundaries.",
+    ),
+  ),
+  "actionable-alerting": depth(
+    "Human attention. Each new alert competes with the rest.",
+    dive(
+      "Fast and slow failures",
+      "One threshold is either jumpy or late.",
+      "Page when errors pass 1% for one minute.",
+      "Alert on burn rate over several windows: a high rate over an hour pages, a low rate over days opens a ticket.",
+      "More rules to explain.",
+    ),
+    dive(
+      "Low traffic",
+      "Two errors out of three requests at night looks like an outage.",
+      "Apply the same ratio at all hours.",
+      "Require a minimum number of events, or generate test traffic.",
+      "Small outages are noticed later.",
+    ),
+  ),
+};

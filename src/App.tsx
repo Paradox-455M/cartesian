@@ -1,0 +1,168 @@
+import { lazy, Suspense, useCallback, useState } from "react";
+import { TableOfContents } from "./components/TableOfContents";
+import { useProgress } from "./hooks/useProgress";
+import { hrefFor, useRoute } from "./hooks/useRoute";
+import { ChapterPage } from "./pages/ChapterPage";
+import { PracticePage } from "./pages/PracticePage";
+import { RoadmapPage } from "./pages/RoadmapPage";
+import { useTrack } from "./tracks";
+import { OPEN } from "./tracks/counts";
+import { uniqueItems, type TrackId } from "./tracks/types";
+
+/** Carries the HLD questions, so it is downloaded with that track rather than up front. */
+const QuestionPage = lazy(() =>
+  import("./pages/QuestionPage").then((m) => ({ default: m.QuestionPage })),
+);
+
+const loading = (
+  <p className="muted empty-state" role="status">
+    Loading…
+  </p>
+);
+
+export default function App() {
+  const [route, go] = useRoute();
+  const { solved, toggle, reset } = useProgress();
+  const [tocOpen, setTocOpen] = useState(false);
+  const [highlight, setHighlight] = useState<string | null>(null);
+  const closeToc = useCallback(() => setTocOpen(false), []);
+  const id = route.track;
+  const { track, failed } = useTrack(id);
+
+  const pickRandom = () => {
+    if (!track) return;
+    const todo = uniqueItems(track).filter((p) => !solved[p.key]);
+    if (!todo.length) return;
+    setHighlight(todo[Math.floor(Math.random() * todo.length)].key);
+    go({ track: id, page: "practice" });
+  };
+
+  const n = route.page === "chapter" ? route.n : null;
+  const last = OPEN[id];
+
+  return (
+    <div className="app">
+      <header className="top">
+        <a className="brand" href={hrefFor({ track: id, page: "roadmap" })}>
+          <span className="logo" aria-hidden>
+            ⟲
+          </span>
+          <span>
+            <span className="brand-name">Algo Playback</span>
+            <span className="muted brand-sub">
+              An interactive handbook of algorithms and system design
+            </span>
+          </span>
+        </a>
+        <nav className="main-nav" aria-label="Main">
+          <span className="track-switch" role="group" aria-label="Track">
+            {(["dsa", "hld"] as TrackId[]).map((t) => (
+              <a
+                key={t}
+                href={hrefFor({ track: t, page: "roadmap" })}
+                aria-current={t === id ? "true" : undefined}
+              >
+                {t.toUpperCase()}
+              </a>
+            ))}
+          </span>
+          <a
+            href={hrefFor({ track: id, page: "roadmap" })}
+            aria-current={route.page === "roadmap" ? "page" : undefined}
+          >
+            Roadmap
+          </a>
+          <a
+            href={hrefFor({ track: id, page: "practice" })}
+            aria-current={route.page === "practice" ? "page" : undefined}
+          >
+            Practice
+          </a>
+          <button
+            className="toc-trigger"
+            onClick={() => setTocOpen(true)}
+            aria-haspopup="dialog"
+            aria-expanded={tocOpen}
+          >
+            ☰ Contents
+          </button>
+          {n !== null && (
+            <span className="chapter-step">
+              <a
+                className={`ghost${n <= 1 ? " is-disabled" : ""}`}
+                href={hrefFor({ track: id, page: "chapter", n: Math.max(1, n - 1) })}
+                aria-label="Previous chapter"
+                aria-disabled={n <= 1}
+              >
+                ←
+              </a>
+              <a
+                className={`ghost${n >= last ? " is-disabled" : ""}`}
+                href={hrefFor({ track: id, page: "chapter", n: Math.min(last, n + 1) })}
+                aria-label="Next chapter"
+                aria-disabled={n >= last}
+              >
+                →
+              </a>
+            </span>
+          )}
+        </nav>
+      </header>
+
+      {!track ? (
+        failed ? (
+          <p className="muted empty-state" role="alert">
+            This section could not be downloaded.{" "}
+            <button className="ghost" onClick={() => window.location.reload()}>
+              Reload
+            </button>
+          </p>
+        ) : (
+          loading
+        )
+      ) : (
+        <>
+          {route.page === "roadmap" && (
+            <RoadmapPage track={track} solved={solved} onRandom={pickRandom} />
+          )}
+          {route.page === "practice" && (
+            <PracticePage
+              key={id}
+              track={track}
+              solved={solved}
+              onToggle={toggle}
+              onReset={reset}
+              highlight={highlight}
+              onRandom={pickRandom}
+            />
+          )}
+          {route.page === "chapter" && (
+            <ChapterPage
+              key={`${id}-${route.n}`}
+              track={track}
+              n={route.n}
+              solved={solved}
+              onToggle={toggle}
+              onOpenContents={() => setTocOpen(true)}
+              keysEnabled={!tocOpen}
+            />
+          )}
+          {route.page === "question" && (
+            <Suspense fallback={loading}>
+              <QuestionPage key={route.slug} slug={route.slug} solved={solved} onToggle={toggle} />
+            </Suspense>
+          )}
+
+          <TableOfContents
+            track={track}
+            open={tocOpen}
+            current={n}
+            solved={solved}
+            onSelect={(c) => go({ track: id, page: "chapter", n: c })}
+            onClose={closeToc}
+          />
+        </>
+      )}
+    </div>
+  );
+}

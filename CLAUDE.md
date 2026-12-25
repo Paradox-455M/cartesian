@@ -1,0 +1,63 @@
+# CLAUDE.md
+
+This file provides guidance to Claude Code (claude.ai/code) when working with code in this repository.
+
+"Algo Playback": a client-only React + TypeScript + Vite handbook with two tracks, DSA (22 chapters, LeetCode practice) and HLD / system design (20 chapters, all written, on-site questions with worked solutions). Each open chapter has a lesson, two playback sessions and practice tracking. No backend.
+
+## Commands
+
+```bash
+npm run dev          # http://localhost:5173
+npm test             # vitest run
+npm run typecheck
+npm run format       # Prettier, 100 columns
+npm run build        # tsc -b && vite build
+
+npx vitest run src/engine/engine.test.ts     # one file
+npx vitest run -t "chapter 4"                # tests matching a name
+npx vitest run -t "binary-search:"           # registry-wide checks for one algorithm
+```
+
+There is no linter. `tsc` (strict, `noUnused*`) is the only static check.
+
+This directory is its own git repository. Do not stage, commit or clean unless asked.
+
+## Architecture
+
+**Record, then replay.** Each algorithm in `src/engine/algorithms/` is a hand-instrumented TypeScript twin of the Python `source` string shown on screen. `trace(input)` runs once and returns a `Frame[]`, one per executed source line (`line` is 1-based into `source`). The UI only indexes into that list, so visualization components stay pure functions of a frame. Editing the Python means re-checking every line number in `trace`. Frames must hold copies of mutable state, not live references.
+
+**Tracks.** Shared pages and components take a `Track` (`src/tracks/`: chapters, lessons, session lookup, practice items, UI wording) and must not import DSA or HLD data directly. That also keeps each track a separate download: `useTrack` imports it dynamically, and one static import of its data from shared code (`App`, hooks, components) pulls it back into the main bundle. Routing takes chapter limits from `tracks/counts.ts` for the same reason. Add wording or behaviour that differs by track to the `Track` type, not as `id === "hld"` branches.
+
+**Data flow:** `track.sessionById` → `ChapterPage` picks an algorithm → `Session` (keyed by `algo.id`, owns the editable input, memoizes the trace) → `usePlayback` cursor → `CodePane`, the views, `Scrubber`. `InputEditor` is generated from `Algorithm.fields`; graph algorithms additionally set `graph` and keep a `GraphInput` under `input.graph`.
+
+**Visual state** is whichever of `array`, `grid`, `tree`, `list`, `stacks`, `graph`, `arch` a frame carries (plus `aux` lists for queues and call stacks). A new kind needs a type in `engine/types.ts`, a view component and a render branch in `Session.tsx`.
+
+**DSA content is linked by ids** across four places, and tests enforce most of it:
+- `content/chapters.ts`: `algorithmIds` (each algorithm in exactly one chapter) and `requires` (drives the roadmap layout)
+- `content/lessons/part1-4.ts`: one `Lesson` per chapter number
+- `content/problems.ts`: LeetCode problems per chapter; an algorithm's `leetcode` slug must be in its chapter's list
+- `engine/registry.ts`: every algorithm
+
+Routing is hash-based with no router library: `#/`, `#/practice`, `#/chapter/N`, the same under `#/hld`, plus `#/hld/question/<slug>`. Progress is in localStorage (`hooks/useProgress.ts`, versioned key) and shared by both tracks: DSA keys are the LeetCode slug, HLD keys are `hld:<slug>`. Streaks and "Reset progress" cover both.
+
+## HLD track (`src/hld/`)
+
+A session ("scenario") is the same `Algorithm` object as in DSA: `source` is Python-like pseudocode, plus `arch(input)` for the system diagram. Scenarios use `recorder(source)` and address lines by a text snippet, not a number; a snippet must match exactly one line or `trace` throws. They have their own registry (`scenarios/index.ts`), separate from `engine/registry.ts`.
+
+All 20 chapters are open. A new one needs `algorithmIds` in `chapters.ts`, a lesson, at least two questions and a higher `OPEN_CHAPTERS`; open chapters must be contiguous from 1, and `hld.test.ts` expects exactly two sessions and at least two questions each.
+
+**Question diagrams.** Every question has a brief solution (`src/hld/solutions*.ts`, keyed by slug; only `QuestionPage` imports them): overview, grouped diagram and request flow. `hld/mermaid.ts` turns it into Mermaid, and `MermaidView` imports `mermaid` dynamically. Keep it dynamic, since it is far larger than the rest of the app. Node ids must be letters only and not Mermaid keywords (`graph`, `end`, `class`…), which fail only at render time.
+
+**HLD depth.** Longer lesson material is `Lesson.deepDive` (`hld/lessonDepth*.ts`); question deep dives are in `hld/deepDives*.ts`. All 20 chapters have both, enforced by `hld.test.ts`. What was checked against which source is in `docs/hld-review.md`.
+
+## Adding a DSA algorithm
+
+1. Create it with `defineAlgorithm({...})`, with `fields`, `source` and `trace`.
+2. Add it to `registry.ts`.
+3. Add its id to one chapter's `algorithmIds`.
+4. If it solves a LeetCode problem, set `leetcode: "<slug>"` and list the slug under that chapter in `problems.ts`.
+5. Add a correctness test against a reference implementation, as the existing engine tests do.
+
+## Provenance
+
+The interaction model and chapter topic list were derived from cartesian.app (`EVIDENCE.md` and `evidence/`, kept locally and not committed). The HLD track is not derived from it. Code, lesson text, questions, summaries and visual design are original; do not copy prose or assets from that site.

@@ -1,0 +1,88 @@
+# Algo Playback
+
+An interactive interview handbook for **data structures and algorithms** and **system design**.
+Read a short lesson, step through the code line by line while the picture updates, then practise.
+
+It runs entirely in the browser. There is no backend, and your progress stays in `localStorage`.
+
+## Quick start
+
+Needs Node.js 20.19+ or 22.12+.
+
+```bash
+git clone https://github.com/Paradox-455M/cartesian.git
+cd cartesian
+npm install
+npm run dev        # http://localhost:5173
+```
+
+## What's inside
+
+Switch between the two tracks with `DSA | HLD` in the header.
+
+|          | DSA                             | HLD (system design)                          |
+| -------- | ------------------------------- | -------------------------------------------- |
+| Chapters | 22                              | 20, Estimation through Observability         |
+| Sessions | 2 per chapter, stepping code    | 2 per chapter, tracing a request             |
+| Practice | 118 LeetCode problems           | 48 design questions with worked solutions    |
+| Picture  | arrays, grids, trees, graphs, … | system diagrams and Mermaid architecture maps |
+
+Both tracks have a roadmap, progress tracking and streaks.
+
+## Using a session
+
+| Action                          | How                         |
+| ------------------------------- | --------------------------- |
+| Play or pause                   | <kbd>Space</kbd>            |
+| Step back or forward            | <kbd>←</kbd> / <kbd>→</kbd> |
+| Jump to the start or end        | <kbd>Home</kbd> / <kbd>End</kbd> |
+| Run to the next hit of a line   | Click the line              |
+| Change the source of a graph    | Click a vertex              |
+| Try your own data               | Edit the inputs             |
+
+## How it works
+
+**Record, then replay.** Each algorithm is a hand-instrumented TypeScript twin of the Python shown on screen.
+`trace(input)` runs it once and records one `Frame` per executed line.
+The UI only moves a cursor through that list, so stepping backward is free and every view stays in sync.
+
+```
+src/
+├── engine/       frame types, algorithms and their registry (DSA)
+├── content/      DSA chapters, lessons and problems
+├── hld/          system design chapters, scenarios, questions and solutions
+├── tracks/       what differs between DSA and HLD
+├── components/   code pane, visualisations, inputs, playback controls
+├── pages/        roadmap, practice, chapter and question pages
+└── hooks/        playback, progress and hash routing
+```
+
+Routes are hash based: `#/`, `#/practice` and `#/chapter/N`, the same under `#/hld`,
+plus `#/hld/question/<slug>`.
+
+## Development
+
+```bash
+npm test            # correctness and content tests
+npm run typecheck
+npm run format      # Prettier
+npm run build
+```
+
+### Adding an algorithm
+
+1. Create `src/engine/algorithms/foo.ts` with `defineAlgorithm({...})`. Declare editable inputs in
+   `fields`, and set `graph` for graph algorithms.
+2. Put the Python in `source`. In `trace`, push a frame each time a source line runs, with its
+   1-based line number.
+3. Add it to `src/engine/registry.ts`.
+4. Add its id to one chapter's `algorithmIds` in `src/content/chapters.ts`.
+5. If it solves a LeetCode problem, set `leetcode: "<slug>"` and list that slug under the chapter in
+   `src/content/problems.ts`.
+
+The tests check the line numbers and the chapter and problem links.
+
+## Credits
+
+The interaction model and DSA chapter topics were inspired by cartesian.app. The code, lessons,
+questions and visual design here are original, and this project is not affiliated with that site.
