@@ -16,15 +16,15 @@
     "@fontsource/ibm-plex-mono": "^6.0.0",
     "@fontsource/instrument-serif": "^6.0.0",
     "mermaid": "^13.0.0",
-    "react": "^19.3.0",
-    "react-dom": "^19.3.0"
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1"
   },
   "devDependencies": {
-    "@types/react": "^19.3.0",
+    "@types/react": "^19.3.4",
     "@types/react-dom": "^19.3.0",
-    "@vitejs/plugin-react": "^6.1.2",
+    "@vitejs/plugin-react": "^6.4.0",
     "prettier": "^3.10.3",
-    "typescript": "^7.0.2",
+    "typescript": "^7.1.2",
     "vite": "^8.3.4",
     "vitest": "^4.1.11"
   }
