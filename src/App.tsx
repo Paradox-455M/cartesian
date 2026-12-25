@@ -1,4 +1,4 @@
-import { lazy, Suspense, useCallback, useState } from "react";
+import { lazy, Suspense, useCallback, useEffect, useState } from "react";
 import { ErrorBoundary } from "./components/ErrorBoundary";
 import { TableOfContents } from "./components/TableOfContents";
 import { useLoaded } from "./hooks/useLoaded";
@@ -39,6 +39,18 @@ export default function App() {
   const ChapterPage = chapterPage.value;
   const lessonFor = lessons.value;
   const ready = track && (!inChapter || (ChapterPage && lessonFor));
+
+  const pageName =
+    route.page === "chapter"
+      ? track?.chapters[route.n - 1]?.title
+      : route.page === "question"
+        ? track?.items.find((p) => p.key === `hld:${route.slug}`)?.title
+        : route.page === "practice"
+          ? `${id.toUpperCase()} practice`
+          : `${id.toUpperCase()} roadmap`;
+  useEffect(() => {
+    document.title = pageName ? `${pageName} · Algo Playback` : "Algo Playback";
+  }, [pageName]);
 
   const pickRandom = () => {
     if (!track) return;

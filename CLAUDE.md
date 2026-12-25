@@ -61,6 +61,7 @@ All 20 chapters are open. A new one needs `algorithmIds` in `chapters.ts`, a les
 3. Add its id to one chapter's `algorithmIds`.
 4. If it solves a LeetCode problem, set `leetcode: "<slug>"` and list the slug under that chapter in `problems.ts`.
 5. Add a correctness test against a reference implementation, as the existing engine tests do.
+6. Add a check to `engine/python_check.py`: `python.test.ts` runs every displayed `source` with `python3`, and fails for an algorithm without one.
 
 ## Provenance
 

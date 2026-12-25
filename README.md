@@ -5,9 +5,13 @@ Read a short lesson, step through the code line by line while the picture update
 
 It runs entirely in the browser. There is no backend, and your progress stays in `localStorage`.
 
+**[Try it live](https://cartesian-pi.vercel.app)**
+
+![A binary search session: the code with live variable values beside the array it is searching](docs/screenshot.png)
+
 ## Quick start
 
-Needs Node.js 20.19+ or 22.12+.
+Needs Node.js 20.19+ or 22.12+. The tests also need `python3`, to run the Python shown in the app.
 
 ```bash
 git clone https://github.com/Paradox-455M/cartesian.git
@@ -80,9 +84,16 @@ npm run build
 5. If it solves a LeetCode problem, set `leetcode: "<slug>"` and list that slug under the chapter in
    `src/content/problems.ts`.
 
-The tests check the line numbers and the chapter and problem links.
+6. Add a check for it to `src/engine/python_check.py`, which runs the Python against a brute-force
+   reference.
+
+The tests check the line numbers, the chapter and problem links, and what the Python returns.
 
 ## Credits
 
 The interaction model and DSA chapter topics were inspired by cartesian.app. The code, lessons,
 questions and visual design here are original, and this project is not affiliated with that site.
+
+## License
+
+[MIT](LICENSE)
