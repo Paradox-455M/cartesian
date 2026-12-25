@@ -11,7 +11,7 @@ It runs entirely in the browser. There is no backend, and your progress stays in
 
 ## Quick start
 
-Needs Node.js 20.19+ or 22.12+. The tests also need `python3`, to run the Python shown in the app.
+Needs Node.js 22.12+. The tests also need `python3`, to run the Python shown in the app.
 
 ```bash
 git clone https://github.com/Paradox-455M/cartesian.git
