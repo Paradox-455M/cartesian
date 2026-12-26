@@ -235,6 +235,232 @@ export const dbLessons: Lesson[] = [
       lite("quirks", "Quirks and caveats"),
     ],
   },
+  {
+    n: 4,
+    intro:
+      "A query can use the result of another. A **subquery** sits in brackets inside it, and a **common table expression** gives that inner result a name. The questions to ask are how many rows it returns, and whether it depends on the outer row.",
+    sections: [
+      {
+        heading: "Three shapes",
+        body: ["Where a subquery may go depends on what it returns."],
+        bullets: [
+          "**Scalar**: one row, one column. Use it anywhere a value fits. No rows gives NULL.",
+          "**List**: one column. Use it with `IN` or `EXISTS`.",
+          "**Table**: used in `FROM`, with an alias, like any other table.",
+        ],
+      },
+      {
+        heading: "Correlated subqueries",
+        body: [
+          "A subquery that mentions a column of the outer row is evaluated, logically, once per outer row: `WHERE salary = (SELECT MAX(salary) FROM employees AS x WHERE x.dept = e.dept)`. Planners often rewrite it as a join, but on a large table it is worth checking the plan.",
+        ],
+      },
+      {
+        heading: "Common table expressions",
+        body: [
+          "`WITH name AS (...)` puts the steps of a query in reading order, and lets the same step be used twice. It is not automatically faster. Since version 12, PostgreSQL may merge a CTE into the outer query when it is used once and has no side effects; `MATERIALIZED` asks it not to.",
+        ],
+      },
+      {
+        heading: "Recursive queries",
+        body: [
+          "`WITH RECURSIVE` starts from some rows and keeps joining to find more, until a pass adds nothing: every report under a manager, or every folder under a folder. Guard against cycles, or it may never stop.",
+        ],
+      },
+    ],
+    costs: [
+      { op: "`IN (SELECT ...)`", cost: "is it in the list" },
+      { op: "`EXISTS (SELECT ...)`", cost: "is there any row" },
+      { op: "scalar subquery", cost: "one value" },
+      { op: "`WITH a AS (...)`", cost: "named step" },
+      { op: "`WITH RECURSIVE`", cost: "walk a hierarchy" },
+    ],
+    pitfalls: [
+      "A scalar subquery that returns two rows: PostgreSQL raises an error, SQLite silently takes the first.",
+      "`NOT IN` over a column that can be NULL.",
+      "Assuming a CTE is computed once and stored.",
+      "A recursive query over data with a loop in it.",
+    ],
+    interview: [
+      {
+        q: "What is the difference between a correlated and an uncorrelated subquery?",
+        a: "An uncorrelated one could run by itself and needs evaluating once. A correlated one refers to the current outer row, so its result can differ for every row.",
+      },
+      {
+        q: "CTE, subquery or temporary table?",
+        a: "A CTE or subquery for one statement, chosen for readability. A temporary table when several statements reuse an expensive result, or when you want to index it.",
+      },
+      {
+        q: "How do you find the second highest salary?",
+        a: "`SELECT MAX(salary) FROM employees WHERE salary < (SELECT MAX(salary) FROM employees)`. It returns NULL when there is no second value. For the Nth, use `DENSE_RANK()`.",
+      },
+      {
+        q: "Is `EXISTS (SELECT *` slower than `EXISTS (SELECT 1`?",
+        a: "No. `EXISTS` only asks whether a row comes back, so the columns listed are not fetched in PostgreSQL or MySQL.",
+      },
+    ],
+    tryIt: "In the first session, give everyone the same salary. Who is above the average?",
+    sources: [
+      pg("functions-subquery", "Subquery expressions"),
+      pg("queries-with", "WITH queries"),
+      lite("lang_with", "The WITH clause"),
+      lite("lang_expr", "Expressions and subqueries"),
+    ],
+  },
+  {
+    n: 5,
+    intro:
+      "`GROUP BY` collapses rows. A **window function** looks across related rows and leaves each one where it is, which is what you need for rankings, running totals and comparing a row with the one before.",
+    sections: [
+      {
+        heading: "The parts of OVER",
+        body: ["Everything about which rows are visible is written inside `OVER (...)`."],
+        bullets: [
+          "`PARTITION BY` splits the rows into independent groups.",
+          "`ORDER BY` orders them within the partition.",
+          "A **frame** (`ROWS BETWEEN ...`) limits which of them this row sees.",
+        ],
+      },
+      {
+        heading: "The default frame surprises people",
+        body: [
+          "With `ORDER BY` and no frame clause, an aggregate sees everything from the start of the partition up to the current row **and its ties**. Two rows with the same date get the same running total. Write `ROWS BETWEEN UNBOUNDED PRECEDING AND CURRENT ROW` to go row by row.",
+        ],
+      },
+      {
+        heading: "Ranking",
+        body: ["For salaries 150, 120, 120, 90:"],
+        bullets: [
+          "`ROW_NUMBER` gives 1, 2, 3, 4: ties are broken arbitrarily unless you add a column.",
+          "`RANK` gives 1, 2, 2, 4: ties share and leave a gap.",
+          "`DENSE_RANK` gives 1, 2, 2, 3: no gap.",
+        ],
+      },
+      {
+        heading: "Filtering on a window",
+        body: [
+          "Windows are computed after `WHERE`, `GROUP BY` and `HAVING`, so none of those can test them. Compute the value in a subquery or CTE and filter outside.",
+        ],
+      },
+    ],
+    costs: [
+      { op: "`PARTITION BY`", cost: "restart per group" },
+      { op: "`ROW_NUMBER()`", cost: "1, 2, 3" },
+      { op: "`RANK()`", cost: "gaps after ties" },
+      { op: "`LAG` / `LEAD`", cost: "previous / next row" },
+      { op: "`SUM() OVER`", cost: "running total" },
+      { op: "`ROWS BETWEEN`", cost: "moving window" },
+    ],
+    pitfalls: [
+      "Putting a window function in `WHERE`.",
+      "Relying on the default frame when the ordering column has duplicates.",
+      "`ROW_NUMBER` with ties and no tie-break, giving different answers on different runs.",
+      "`LAST_VALUE` with the default frame, which returns the current row's peer, not the last.",
+    ],
+    interview: [
+      {
+        q: "How is a window function different from `GROUP BY`?",
+        a: "Grouping returns one row per group. A window returns every input row with an extra value computed over its partition, so detail and summary sit side by side.",
+      },
+      {
+        q: "How do you take the top 3 per category?",
+        a: "Number the rows with `ROW_NUMBER()` or `DENSE_RANK()` partitioned by category, then filter `<= 3` in an outer query. Choose by what should happen on a tie.",
+      },
+      {
+        q: "How do you compare each month with the one before?",
+        a: "`LAG(total) OVER (ORDER BY month)`. The first month gets NULL. Note that `LAG` means the previous **row**, so a missing month is silently skipped.",
+      },
+      {
+        q: "What does `AVG(x) OVER ()` return?",
+        a: "The average over the whole result, repeated on every row. It is the neat way to show each row beside the overall figure.",
+      },
+    ],
+    tryIt:
+      "In the first session, make three salaries in one department equal and watch RANK and DENSE_RANK part ways.",
+    sources: [
+      pg("tutorial-window", "Window functions tutorial"),
+      pg("functions-window", "Window functions"),
+      lite("windowfunctions", "Window functions"),
+    ],
+  },
+  {
+    n: 6,
+    intro:
+      "A **key** identifies a row. **Normalisation** arranges columns so each fact is written in one place. The reason is practical: a fact stored twice will one day be updated once.",
+    sections: [
+      {
+        heading: "Kinds of key",
+        body: ["Choose what identifies a row before anything else."],
+        bullets: [
+          "**Primary key**: unique and never NULL.",
+          "**Natural** key: a real-world value such as an ISBN. **Surrogate**: a number made up by the system.",
+          "**Composite**: several columns together, such as `(order_id, product_id)`.",
+          "**Foreign key**: a value that must exist in another table.",
+        ],
+      },
+      {
+        heading: "The three normal forms",
+        body: ["In plain words, every non-key column should describe the key."],
+        bullets: [
+          "**1NF**: one value per cell. No comma-separated lists.",
+          "**2NF**: with a composite key, no column depends on just part of it.",
+          "**3NF**: no column depends on another non-key column, like a city that follows from a postcode.",
+        ],
+      },
+      {
+        heading: "What goes wrong without it",
+        body: [
+          "**Update**: one copy changes and the others do not. **Insert**: a new product cannot be recorded until someone orders it. **Delete**: removing the last order also forgets the customer.",
+        ],
+      },
+      {
+        heading: "Let the database hold the rules",
+        body: [
+          "`NOT NULL`, `UNIQUE`, `CHECK` and foreign keys are enforced for every program that writes, including the script someone runs by hand. SQLite checks foreign keys only after `PRAGMA foreign_keys = ON`.",
+        ],
+      },
+    ],
+    costs: [
+      { op: "`PRIMARY KEY`", cost: "identifies the row" },
+      { op: "`REFERENCES`", cost: "must exist there" },
+      { op: "`UNIQUE`", cost: "no duplicates" },
+      { op: "`CHECK`", cost: "rule on values" },
+      { op: "junction table", cost: "many to many" },
+    ],
+    pitfalls: [
+      "A list of ids packed into one text column.",
+      "A price looked up live, when the order should keep the price paid.",
+      "No unique constraint on the natural key behind a surrogate id, so duplicates creep in.",
+      "`ON DELETE CASCADE` where history must survive.",
+    ],
+    interview: [
+      {
+        q: "Natural or surrogate primary key?",
+        a: "Surrogate keys never need to change and keep foreign keys small. Still put a unique constraint on the natural identifier, or the same thing gets entered twice.",
+      },
+      {
+        q: "What is BCNF?",
+        a: "A stricter 3NF: whenever one set of columns determines another, the first must be a candidate key. The difference shows only with overlapping candidate keys.",
+      },
+      {
+        q: "Is copying the price onto an order line a normalisation error?",
+        a: "No. The price paid is a different fact from the current price: it belongs to the order line and must not change when the catalogue does.",
+      },
+      {
+        q: "How do you model a many-to-many relationship?",
+        a: "A junction table holding the two foreign keys, with their pair as the primary key. Facts about the pairing, such as a role or a date, live there too.",
+      },
+    ],
+    tryIt: "In the first session, give one customer two different cities and see what survives.",
+    sources: [
+      pg("ddl-constraints", "Constraints"),
+      lite("foreignkeys", "Foreign key support"),
+      {
+        title: "Wikipedia: Database normalization",
+        url: "https://en.wikipedia.org/wiki/Database_normalization",
+      },
+    ],
+  },
 ];
 
 export const dbLessonFor = (n: number) => dbLessons.find((l) => l.n === n);

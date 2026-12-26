@@ -32,8 +32,9 @@ Switch between the four tracks with `DSA | HLD | LLD | DB` in the header.
 | Practice | 118 LeetCode problems           | 48 design questions with worked solutions     | 20 design questions with class diagrams      |
 | Picture  | arrays, grids, trees, graphs, … | system diagrams and Mermaid architecture maps | object diagrams and Mermaid class diagrams   |
 
-**DB** (databases) is being written: 3 of 12 chapters are open (filtering, joins, grouping), each with
-interactive SQL, interview questions and two worked query problems.
+**DB** (databases) is being written: 6 of 12 chapters are open (filtering, joins, grouping, subqueries, window functions,
+keys and normalisation), each with
+interactive SQL, interview questions and two worked problems.
 
 Every track has a roadmap, progress tracking and streaks.
 

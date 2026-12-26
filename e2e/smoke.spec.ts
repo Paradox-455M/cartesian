@@ -202,3 +202,11 @@ test("the database pages fit a phone screen", async ({ page }) => {
     );
   }
 });
+
+test("a schema problem draws its tables", async ({ page }) => {
+  await page.goto("/#/db/question/shop-orders-schema");
+  await page.getByRole("button", { name: /Reveal solution/ }).click();
+  await expect(page.locator(".diagram-canvas svg")).toBeVisible();
+  await page.getByRole("button", { name: "SQL Reveal" }).click();
+  await expect(page.getByText("CREATE TABLE order_lines")).toBeVisible();
+});

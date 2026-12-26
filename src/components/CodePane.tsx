@@ -37,7 +37,7 @@ const KEYWORDS = new Set([
   "with",
   "as",
   // SQL, written in capitals so none of it clashes with Python names.
-  ..."SELECT FROM WHERE GROUP BY HAVING ORDER LIMIT JOIN LEFT ON AS AND OR NOT NULL IS DESC ASC DISTINCT CASE WHEN THEN ELSE END".split(
+  ..."SELECT FROM WHERE GROUP BY HAVING ORDER LIMIT JOIN LEFT ON AS AND OR NOT NULL IS DESC ASC DISTINCT CASE WHEN THEN ELSE END WITH OVER PARTITION ROWS BETWEEN PRECEDING CURRENT ROW IN EXISTS".split(
     " ",
   ),
 ]);
@@ -62,6 +62,9 @@ const BUILTINS = new Set([
   "MIN",
   "MAX",
   "ROUND",
+  "RANK",
+  "DENSE_RANK",
+  "ROW_NUMBER",
   "lower",
 ]);
 const TOKEN = /(#.*$|--.*$)|("[^"]*"|'[^']*')|(\b\d+\b)|([A-Za-z_]\w*)|(\s+)|(.)/g;

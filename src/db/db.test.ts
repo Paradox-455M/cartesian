@@ -42,7 +42,11 @@ const results: (Cell[][] | string)[] = JSON.parse(
   execFileSync("python3", [fileURLToPath(new URL("python_check.py", import.meta.url))], {
     input: JSON.stringify([
       ...cases.map(({ sql, tables }) => ({ sql, tables })),
-      ...questions.map((q) => ({ sql: q.solution, tables: q.tables })),
+      ...questions.map((q) =>
+        "ddl" in q
+          ? { ddl: q.ddl, accepts: q.accepts, rejects: q.rejects }
+          : { sql: q.solution, tables: q.tables },
+      ),
     ]),
     encoding: "utf8",
     maxBuffer: 32 * 1024 * 1024,
@@ -96,10 +100,14 @@ describe("DB content", () => {
     }
   });
 
-  it("has unique, routable problems whose stated result is what the solution returns", () => {
+  it("has unique, routable problems whose SQL does what is stated", () => {
     expect(new Set(questions.map((q) => q.slug)).size).toBe(questions.length);
     questions.forEach((q, i) => {
-      expect(results[cases.length + i], q.slug).toEqual(q.result.rows);
+      expect(results[cases.length + i], q.slug).toEqual("ddl" in q ? [] : q.result.rows);
+      if ("ddl" in q) {
+        expect(q.diagram.startsWith("erDiagram"), q.slug).toBe(true);
+        expect(q.rejects.length, q.slug).toBeGreaterThan(1);
+      }
       const route = { track: "db", page: "question", slug: q.slug } as const;
       expect(parseHash(hrefFor(route))).toEqual(route);
     });

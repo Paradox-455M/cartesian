@@ -16,6 +16,11 @@ Behaviour that differs between databases, checked in December 2026:
 | SQLite allows bare columns in aggregate queries | SQLite, quirks |
 | SQLite accepts a column alias in `WHERE`; `7 / 2` is 3 | Run in SQLite 3.53 |
 
+Chapters 4 to 6, checked against the PostgreSQL and SQLite manuals: CTE inlining since PostgreSQL 12
+and `MATERIALIZED`, the default window frame including ties, the unused column list in `EXISTS`, and
+a multi-row scalar subquery (an error in PostgreSQL, the first row in SQLite). The schema problems'
+constraints are exercised in SQLite only.
+
 Not checked against a source: that PostgreSQL and MySQL reject an alias in `WHERE` (standard SQL
 behaviour), and the dialect notes in problem follow-ups (date subtraction, `ROLLUP`, null-safe
 equality). Nothing has been run on a real PostgreSQL or MySQL server, and nobody else has reviewed

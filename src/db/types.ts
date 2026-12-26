@@ -13,18 +13,37 @@ export interface Data {
  */
 export type SqlSession = Algorithm & { tables(input: any): Data[] };
 
-/** A query problem: tables to work from, then a worked solution. */
-export interface DbQuestion {
+interface Problem {
   chapter: number;
   slug: string;
   title: string;
   difficulty: Difficulty;
   prompt: string;
+  followUps: { q: string; a: string }[];
+  sources: { title: string; url: string }[];
+}
+
+/** Tables to work from, then a worked solution. */
+export interface QueryProblem extends Problem {
   tables: Data[];
   approach: string[];
   solution: string;
   /** What the solution returns on those tables. */
   result: { columns: string[]; rows: Cell[][] };
-  followUps: { q: string; a: string }[];
-  sources: { title: string; url: string }[];
 }
+
+/** Requirements to turn into tables. */
+export interface SchemaProblem extends Problem {
+  requirements: string[];
+  /** Mermaid erDiagram. */
+  diagram: string;
+  /** SQL that creates the tables. */
+  ddl: string;
+  /** Rows the constraints accept. */
+  accepts: string;
+  /** Statements that must then fail, each breaking one rule. */
+  rejects: string[];
+  tradeoffs: { choice: string; why: string }[];
+}
+
+export type DbQuestion = QueryProblem | SchemaProblem;
