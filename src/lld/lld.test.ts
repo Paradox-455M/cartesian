@@ -12,14 +12,17 @@ import { lldLessons } from "./lessons";
 import { questions } from "./questions";
 import { sessions } from "./sessions";
 
-/** Values that exercise a field: each letter and repeats for text, the range ends for numbers. */
+const CHARACTERS = [..."abcdefghijklmnopqrstuvwxyzABCD123<>"];
+
+/** Values that exercise a field: every option, the ends of a range, and many short strings. */
 function samples(f: Field, fallback: unknown): unknown[] {
-  if (f.kind === "number") return [f.min, f.max];
-  if (f.kind !== "text") return [fallback];
-  const letters = [..."ABCDabcdrmsg123"].filter((c) => f.allowed.test(c));
+  if (f.kind === "number") return [f.min, fallback, f.max];
+  if (f.kind === "choice") return f.options.map((o) => o.value);
+  if (f.kind === "numbers") return [[], [f.min], Array(f.maxLen).fill(f.max), fallback];
+  const letters = CHARACTERS.filter((c) => f.allowed.test(c));
   let seed = 1;
   const next = () => (seed = (seed * 48271) % 2147483647);
-  const random = Array.from({ length: 60 }, () =>
+  const random = Array.from({ length: 80 }, () =>
     Array.from({ length: next() % (f.maxLen + 1) }, () => letters[next() % letters.length]).join(
       "",
     ),

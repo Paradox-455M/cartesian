@@ -27,9 +27,9 @@ Switch between the three tracks with `DSA | HLD | LLD` in the header.
 
 |          | DSA                             | HLD (system design)                           | LLD (object design)                          |
 | -------- | ------------------------------- | --------------------------------------------- | -------------------------------------------- |
-| Chapters | 22                              | 20, Estimation through Observability          | 3 open of 10, more coming                    |
+| Chapters | 22                              | 20, Estimation through Observability          | 10, Objects through Testable Design          |
 | Sessions | 2 per chapter, stepping code    | 2 per chapter, tracing a request              | 2 per chapter, objects calling each other    |
-| Practice | 118 LeetCode problems           | 48 design questions with worked solutions     | 6 design questions with class diagrams       |
+| Practice | 118 LeetCode problems           | 48 design questions with worked solutions     | 20 design questions with class diagrams      |
 | Picture  | arrays, grids, trees, graphs, … | system diagrams and Mermaid architecture maps | object diagrams and Mermaid class diagrams   |
 
 Every track has a roadmap, progress tracking and streaks.

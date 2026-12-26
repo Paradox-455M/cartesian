@@ -4,14 +4,6 @@ import { OPEN } from "../tracks/counts";
 /** Chapters 1..OPEN_CHAPTERS have lessons, sessions and questions; any later ones show as "soon". */
 export const OPEN_CHAPTERS = OPEN.lld;
 
-const soon = (
-  n: number,
-  title: string,
-  short: string,
-  summary: string,
-  requires: number[],
-): Chapter => ({ n, title, short, summary, algorithmIds: [], requires });
-
 export const lldChapters: Chapter[] = [
   {
     n: 1,
@@ -37,23 +29,60 @@ export const lldChapters: Chapter[] = [
     algorithmIds: ["lld-refunds-before", "lld-refunds-after"],
     requires: [2],
   },
-  soon(
-    4,
-    "Coupling, Cohesion and Simplicity",
-    "Coupling",
-    "Composition over inheritance, DRY, KISS and YAGNI.",
-    [2],
-  ),
-  soon(5, "Creational Patterns", "Creational", "Factory, builder and singleton.", [3]),
-  soon(6, "Structural Patterns", "Structural", "Adapter, decorator and facade.", [3, 4]),
-  soon(7, "Strategy and Observer", "Strategy", "Swap an algorithm, or tell many listeners.", [3]),
-  soon(8, "State and Command", "State", "Model a lifecycle, and make actions into objects.", [7]),
-  soon(
-    9,
-    "Concurrency and Thread Safety",
-    "Concurrency",
-    "Locks, races and safe shared state.",
-    [4],
-  ),
-  soon(10, "Testable Design", "Testing", "Seams, fakes and code you can check.", [3, 4]),
+  {
+    n: 4,
+    title: "Coupling, Cohesion and Simplicity",
+    short: "Coupling",
+    summary: "Composition over inheritance, DRY, KISS and YAGNI.",
+    algorithmIds: ["lld-report-before", "lld-report-after"],
+    requires: [2],
+  },
+  {
+    n: 5,
+    title: "Creational Patterns",
+    short: "Creational",
+    summary: "Factory, builder and singleton.",
+    algorithmIds: ["lld-factory", "lld-builder"],
+    requires: [3],
+  },
+  {
+    n: 6,
+    title: "Structural Patterns",
+    short: "Structural",
+    summary: "Adapter, decorator, composite and facade.",
+    algorithmIds: ["lld-decorator", "lld-adapter"],
+    requires: [3, 4],
+  },
+  {
+    n: 7,
+    title: "Strategy and Observer",
+    short: "Strategy",
+    summary: "Swap an algorithm, or tell many listeners.",
+    algorithmIds: ["lld-strategy", "lld-observer"],
+    requires: [3],
+  },
+  {
+    n: 8,
+    title: "State and Command",
+    short: "State",
+    summary: "Model a lifecycle, and make actions into objects.",
+    algorithmIds: ["lld-state", "lld-command"],
+    requires: [7],
+  },
+  {
+    n: 9,
+    title: "Concurrency and Thread Safety",
+    short: "Concurrency",
+    summary: "Locks, races and safe shared state.",
+    algorithmIds: ["lld-race", "lld-lock"],
+    requires: [4],
+  },
+  {
+    n: 10,
+    title: "Testable Design",
+    short: "Testing",
+    summary: "Seams, fakes and code you can check.",
+    algorithmIds: ["lld-signup-before", "lld-signup-after"],
+    requires: [3, 4],
+  },
 ];

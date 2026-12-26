@@ -1,3 +1,5 @@
+import { questions4to7 } from "./questions4to7";
+import { questions8to10 } from "./questions8to10";
 import type { LldQuestion } from "./types";
 
 const DIAGRAMS = {
@@ -11,7 +13,7 @@ const PY_DATACLASS = {
   url: "https://docs.python.org/3/library/dataclasses.html",
 };
 
-export const questions: LldQuestion[] = [
+const questions1to3: LldQuestion[] = [
   {
     chapter: 1,
     slug: "parking-lot",
@@ -728,3 +730,5 @@ assert problems.lines == ["ERROR: disk full"]`,
     ],
   },
 ];
+
+export const questions: LldQuestion[] = [...questions1to3, ...questions4to7, ...questions8to10];

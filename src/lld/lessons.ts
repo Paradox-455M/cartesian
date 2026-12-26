@@ -1,4 +1,5 @@
 import type { Lesson } from "../content/lessonTypes";
+import { lessons4to10 } from "./lessons4to10";
 
 const wiki = (page: string, title: string) => ({
   title: `Wikipedia: ${title}`,
@@ -9,7 +10,7 @@ const PY_CLASSES = {
   url: "https://docs.python.org/3/tutorial/classes.html",
 };
 
-export const lldLessons: Lesson[] = [
+const lessons1to3: Lesson[] = [
   {
     n: 1,
     intro:
@@ -268,5 +269,7 @@ export const lldLessons: Lesson[] = [
     ],
   },
 ];
+
+export const lldLessons: Lesson[] = [...lessons1to3, ...lessons4to10];
 
 export const lldLessonFor = (n: number) => lldLessons.find((l) => l.n === n);

@@ -32,5 +32,18 @@ export function scene(source: string) {
       after,
     );
   };
-  return { frames, output, fields, absent, step };
+  /** A closing remark: no new line runs, so the highlight stays where it was. */
+  const sum = (note: string, on: string[] = []) => {
+    const last = frames[frames.length - 1];
+    const status: Record<string, NodeStatus> = {};
+    for (const id of absent) status[id] = "absent";
+    for (const id of on) status[id] = "active";
+    frames.push({
+      ...last,
+      note,
+      arch: { status, notes: { ...fields } },
+      aux: [{ label: "Output", items: [...output] }],
+    });
+  };
+  return { frames, output, fields, absent, step, sum };
 }

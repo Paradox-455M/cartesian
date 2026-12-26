@@ -1,4 +1,7 @@
 import { expect, test as base } from "@playwright/test";
+import { lldChapters } from "../src/lld/chapters";
+import { questions } from "../src/lld/questions";
+import { OPEN } from "../src/tracks/counts";
 
 /** Every test also fails on a console error or an uncaught exception. */
 const test = base.extend<{ consoleErrors: void }>({
@@ -94,4 +97,24 @@ test("a solved question comes back for review", async ({ page }) => {
   await expect(page.getByText("Nothing due today.")).toBeVisible();
   await page.reload();
   await expect(page.getByText("Nothing due today.")).toBeVisible();
+});
+
+test("every LLD session plays to the end", async ({ page }) => {
+  for (const chapter of lldChapters.slice(0, OPEN.lld)) {
+    await page.goto(`/#/lld/chapter/${chapter.n}`);
+    for (let tab = 0; tab < chapter.algorithmIds.length; tab++) {
+      await page.getByRole("tab").nth(tab).click();
+      await page.getByRole("button", { name: "Jump to end" }).click();
+      await expect(page.locator(".code-line.is-current")).toHaveCount(1);
+    }
+  }
+});
+
+test("every LLD class diagram draws", async ({ page }) => {
+  test.setTimeout(120_000);
+  for (const q of questions) {
+    await page.goto(`/#/lld/question/${q.slug}`);
+    await page.getByRole("button", { name: /Reveal solution/ }).click();
+    await expect(page.locator(".diagram-canvas svg"), q.slug).toBeVisible({ timeout: 20_000 });
+  }
 });
