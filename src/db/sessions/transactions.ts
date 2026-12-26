@@ -33,7 +33,7 @@ export const lostUpdate = pySession<{ schedule: string; mode: string }>({
         elif version == read_version:
             balance = read - 30                 # ... WHERE version = <seen>
         else:
-            del seen[name]                      # 0 rows updated: read again
+            del seen[name]                      # 0 rows updated: start again
             continue
         version += 1
         done.append(name)
@@ -113,7 +113,7 @@ export const lostUpdate = pySession<{ schedule: string; mode: string }>({
           seen.delete(name);
           step(
             "# 0 rows updated",
-            `The row changed since ${name} read it. Nothing is written; ${name} must read again.`,
+            `The row changed since ${name} read it. Nothing is written; ${name} must start again with a new transaction.`,
             state(),
           );
           continue;

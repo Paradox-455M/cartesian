@@ -77,7 +77,7 @@ export const dbLessons: Lesson[] = [
       },
       {
         q: "How does pagination with `OFFSET` behave on page 10,000?",
-        a: "Badly: the database still produces and discards every skipped row. Keyset pagination remembers the last value seen (`WHERE (created, id) < (?, ?) ORDER BY created DESC, id DESC LIMIT 20`) and costs the same on every page.",
+        a: "Badly: the database still produces and discards every skipped row. Keyset pagination remembers the last value seen (`WHERE (created, id) < (?, ?) ORDER BY created DESC, id DESC LIMIT 20`) and, with an index on `(created, id)`, costs about the same on every page. MySQL may not use that index well for the row comparison; spelling it out with `OR` is safer there.",
       },
     ],
     tryIt:
@@ -100,7 +100,7 @@ export const dbLessons: Lesson[] = [
         bullets: [
           "**Inner**: it disappears.",
           "**Left**: every left row survives, with NULLs for the right side. **Right** is the mirror image.",
-          "**Full**: both sides survive.",
+          "**Full**: both sides survive. MySQL has no `FULL JOIN`.",
           "**Cross**: no condition, every pair.",
         ],
       },
@@ -154,7 +154,8 @@ export const dbLessons: Lesson[] = [
         a: "Usually. PostgreSQL does not create that index for you, and without it both joins from the parent and deletes of a parent row scan the child table. MySQL's InnoDB does require one and creates it if missing.",
       },
     ],
-    tryIt: "In the first session, give one customer two orders and watch their name appear twice.",
+    tryIt:
+      "In the first session, give every order to one customer and watch the name repeat on each row.",
     sources: [
       pg("tutorial-join", "Joins between tables"),
       pg("queries-table-expressions", "Joined tables"),
@@ -170,7 +171,7 @@ export const dbLessons: Lesson[] = [
       {
         heading: "One row per group",
         body: [
-          "Every column in `SELECT` must either be grouped by or sit inside an aggregate, because a group of many rows has no single value otherwise. PostgreSQL and MySQL (in its default `ONLY_FULL_GROUP_BY` mode) reject the query; SQLite picks a value from some row.",
+          "A column in `SELECT` should be grouped by or sit inside an aggregate, because a group of many rows has no single value otherwise. (PostgreSQL and MySQL also allow columns determined by a grouped primary key.) PostgreSQL and MySQL (in its default `ONLY_FULL_GROUP_BY` mode) reject the query; SQLite picks a value from some row.",
         ],
       },
       {
@@ -227,7 +228,7 @@ export const dbLessons: Lesson[] = [
       },
     ],
     tryIt:
-      "In the second session, give team C only unknown scores and see which columns become 0 and which become NULL.",
+      "In the second session, give team B only unknown scores, like team C, and see which columns become 0 and which become NULL.",
     sources: [
       pg("functions-aggregate", "Aggregate functions"),
       pg("queries-table-expressions", "GROUP BY and HAVING"),
@@ -440,7 +441,7 @@ export const dbLessons: Lesson[] = [
       },
       {
         q: "What is BCNF?",
-        a: "A stricter 3NF: whenever one set of columns determines another, the first must be a candidate key. The difference shows only with overlapping candidate keys.",
+        a: "A stricter 3NF: for every non-trivial dependency X → Y, X must be a superkey. The difference shows only with overlapping candidate keys.",
       },
       {
         q: "Is copying the price onto an order line a normalisation error?",
@@ -451,7 +452,8 @@ export const dbLessons: Lesson[] = [
         a: "A junction table holding the two foreign keys, with their pair as the primary key. Facts about the pairing, such as a role or a date, live there too.",
       },
     ],
-    tryIt: "In the first session, give one customer two different cities and see what survives.",
+    tryIt:
+      "In the first session, give each customer a single city (try `PDPPMD`) and compare what survives.",
     sources: [
       pg("ddl-constraints", "Constraints"),
       lite("foreignkeys", "Foreign key support"),
@@ -634,7 +636,7 @@ export const dbLessons: Lesson[] = [
         bullets: [
           "**Sequential scan**: every row. Best when most match.",
           "**Index scan**: walk the index, fetch each row.",
-          "**Index-only scan**: the index has every column needed.",
+          "**Index-only scan**: the index has every column needed. PostgreSQL still visits the table for pages `VACUUM` has not marked all-visible.",
         ],
       },
       {
@@ -709,7 +711,9 @@ export const dbLessons: Lesson[] = [
       },
       {
         heading: "Anomalies",
-        body: ["Isolation levels are named by which of these they allow."],
+        body: [
+          "The SQL standard defines its levels by the first three. Lost update and write skew are not in that table.",
+        ],
         bullets: [
           "**Dirty read**: seeing uncommitted data.",
           "**Non-repeatable read**: a row changes between two reads.",
@@ -731,7 +735,7 @@ export const dbLessons: Lesson[] = [
         bullets: [
           "Do it in one statement: `SET balance = balance - 30 WHERE balance >= 30`.",
           "Lock the row first: `SELECT ... FOR UPDATE`.",
-          "Check a version: `UPDATE ... WHERE id = ? AND version = ?`, and retry on 0 rows.",
+          "Check a version: `UPDATE ... WHERE id = ? AND version = ?`, and on 0 rows end the transaction and start it again (re-reading inside it can return the same old snapshot).",
           "Use serializable and retry on a serialization failure.",
         ],
       },
@@ -760,7 +764,7 @@ export const dbLessons: Lesson[] = [
       },
       {
         q: "What does serializable cost?",
-        a: "The database must detect dangerous patterns, and aborts some transactions. You pay in retries, more so with long transactions and busy rows.",
+        a: "The database must detect dangerous patterns, and aborts some transactions. You pay in retries, more so with long transactions and busy rows. InnoDB does it differently: it locks what you read, so there the cost is mostly blocking and deadlocks.",
       },
       {
         q: "Why keep transactions short?",
@@ -835,7 +839,7 @@ export const dbLessons: Lesson[] = [
       },
       {
         q: "How do several workers take jobs from one table?",
-        a: "`SELECT ... FOR UPDATE SKIP LOCKED LIMIT 1`, then update it in the same transaction. Each worker gets a different row without waiting. PostgreSQL and MySQL 8 support it.",
+        a: "`SELECT ... LIMIT 1 FOR UPDATE SKIP LOCKED`, then update it in the same transaction. Each worker gets a different row without waiting. PostgreSQL and MySQL 8 support it.",
       },
       {
         q: "What is lock escalation?",

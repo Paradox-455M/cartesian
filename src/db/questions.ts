@@ -605,7 +605,7 @@ INSERT INTO loans VALUES (3, 2, 1, '2026-01-10', NULL);`,
       },
       {
         choice: "A partial unique index",
-        why: "The database itself stops a double loan, even between two desks at once. PostgreSQL and SQLite support it; MySQL needs a generated column instead.",
+        why: "The database itself stops a double loan, even between two desks at once. PostgreSQL and SQLite support it; MySQL has no partial indexes, but 8.0.13 and later allow a unique index on an expression.",
       },
     ],
     followUps: [
@@ -762,7 +762,7 @@ INSERT INTO memberships VALUES (7, 1, 1, '2026-01-02');`,
     followUps: [
       {
         q: "A group has 100,000 members. What changes?",
-        a: "Do not update every membership on send. Store each member's `last_read_seq` and compute unread as the chat's latest `seq` minus it.",
+        a: "Do not update every membership on send. Store each member's `last_read_seq` and compute unread as the chat's latest `seq` minus it. Keep `last_message_at` once per chat too, and sort a user's chats by it, at the price of a join.",
       },
       {
         q: "Where would you partition this data?",
@@ -1058,7 +1058,7 @@ CREATE TABLE transfers (
   amount INTEGER NOT NULL CHECK (amount > 0),
   CHECK (from_id <> to_id)
 );
--- One transfer of 30 from account 1 to account 2:
+-- One transfer of 30 from account 1 to account 2 (any error: ROLLBACK):
 --   BEGIN;
 --   UPDATE accounts SET balance = balance - 30 WHERE id = 1;
 --   UPDATE accounts SET balance = balance + 30 WHERE id = 2;
@@ -1078,7 +1078,7 @@ COMMIT;`,
     tradeoffs: [
       {
         choice: "Arithmetic in the `UPDATE`, with a `CHECK`",
-        why: "No value is read into the application, so no update can be lost, and an overdraft fails the transaction.",
+        why: "No value is read into the application, so no update can be lost. An overdraft makes the `UPDATE` fail, and the application must then `ROLLBACK`: PostgreSQL forces this, but SQLite and MySQL undo only that statement and would let you commit the rest. Also check that each `UPDATE` changed one row.",
       },
       {
         choice: "A row per transfer",
@@ -1123,6 +1123,7 @@ CREATE TABLE tickets (
 --   UPDATE events SET sold = sold + 1 WHERE id = ? AND sold < capacity;
 --   -- 0 rows updated means sold out: ROLLBACK
 --   INSERT INTO tickets VALUES (?, ?);
+--   -- if this fails (already has a ticket): ROLLBACK, or the seat stays counted
 -- COMMIT;`,
     accepts: `INSERT INTO events VALUES (1, 1, 0);
 UPDATE events SET sold = sold + 1 WHERE id = 1 AND sold < capacity;
@@ -1284,7 +1285,8 @@ CREATE INDEX ready_jobs ON jobs (id) WHERE state = 'ready';
 );
 -- BEGIN;
 --   INSERT INTO payments ... ON CONFLICT (request_id) DO NOTHING;
---   -- 1 row: new request, debit the account in this same transaction
+--   -- 1 row: new request. Debit in this same transaction, and if the funds
+--   --        are missing, UPDATE the status to 'declined'
 --   -- 0 rows: a retry, read and return the stored status
 -- COMMIT;`,
     accepts: `INSERT INTO payments VALUES ('r1', 1, 500, 'accepted');
@@ -1337,10 +1339,18 @@ CREATE INDEX by_account ON entries (account_id, id);
 CREATE TRIGGER no_update BEFORE UPDATE ON entries
 BEGIN SELECT RAISE(ABORT, 'entries are permanent'); END;
 CREATE TRIGGER no_delete BEFORE DELETE ON entries
+BEGIN SELECT RAISE(ABORT, 'entries are permanent'); END;
+-- INSERT OR REPLACE would overwrite a row without firing the triggers above.
+CREATE TRIGGER no_replace BEFORE INSERT ON entries
+WHEN EXISTS (SELECT 1 FROM entries WHERE id = NEW.id)
 BEGIN SELECT RAISE(ABORT, 'entries are permanent'); END;`,
     accepts: `INSERT INTO entries VALUES (1, 7, 500, 'deposit');
 INSERT INTO entries VALUES (2, 7, -500, 'entered by mistake, reversed');`,
-    rejects: ["UPDATE entries SET amount = 1 WHERE id = 1", "DELETE FROM entries WHERE id = 1"],
+    rejects: [
+      "UPDATE entries SET amount = 1 WHERE id = 1",
+      "DELETE FROM entries WHERE id = 1",
+      "INSERT OR REPLACE INTO entries VALUES (1, 7, 1, 'rewritten')",
+    ],
     plans: [
       { sql: "SELECT amount FROM entries WHERE account_id = 7 ORDER BY id", uses: "by_account" },
     ],

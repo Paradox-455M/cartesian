@@ -55,3 +55,11 @@ checkpoints, crash recovery and anything about MongoDB or DynamoDB.
 
 Not checked against a source: the dialect notes in problem follow-ups (date subtraction, `ROLLUP`,
 null-safe equality). Nobody else has reviewed the text.
+
+## Second pass
+
+A separate agent re-read all 12 chapters against documentation, and its findings were corrected:
+among them, a failed statement does not abort a transaction in SQLite or MySQL, `INSERT OR REPLACE`
+skips delete triggers, and MySQL wants `LIMIT` before `FOR UPDATE`. The MySQL points come from the
+documentation and were not run. MongoDB and DynamoDB claims were read but not checked against
+their documentation.
