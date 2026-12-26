@@ -51,6 +51,9 @@ choice to make until you click the line you think runs next.
 **Review queue.** A solved item comes due 3 days later, then 7 days after that review, then 21.
 The practice page lists what is due; "Forgot" starts the intervals again.
 
+**Play.** Earn XP for predicting lines, finding the one broken line in 32 spot-the-bug puzzles,
+the daily challenge and passed reviews. Levels, a daily goal and badges, all saved in your browser.
+
 ## How it works
 
 **Record, then replay.** Each algorithm is a hand-instrumented TypeScript twin of the Python shown on screen.

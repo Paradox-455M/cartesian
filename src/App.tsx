@@ -3,7 +3,8 @@ import { ErrorBoundary } from "./components/ErrorBoundary";
 import { TableOfContents } from "./components/TableOfContents";
 import { useLoaded } from "./hooks/useLoaded";
 import { PracticePage } from "./pages/PracticePage";
-import { useProgress } from "./hooks/useProgress";
+import { DAILY_GOAL, useGame, xpOn } from "./hooks/useGame";
+import { today, useProgress } from "./hooks/useProgress";
 import { useReviews } from "./hooks/useReviews";
 import { hrefFor, useRoute } from "./hooks/useRoute";
 import { RoadmapPage } from "./pages/RoadmapPage";
@@ -16,6 +17,7 @@ const loadChapterPage = () => import("./pages/ChapterPage").then((m) => m.Chapte
 const LldQuestionPage = lazy(() =>
   import("./pages/LldQuestionPage").then((m) => ({ default: m.LldQuestionPage })),
 );
+const PlayPage = lazy(() => import("./pages/PlayPage").then((m) => ({ default: m.PlayPage })));
 /** Carries the HLD questions, so it is downloaded with that track rather than up front. */
 const QuestionPage = lazy(() =>
   import("./pages/QuestionPage").then((m) => ({ default: m.QuestionPage })),
@@ -31,10 +33,13 @@ export default function App() {
   const [route, go] = useRoute();
   const { solved, toggle, reset } = useProgress();
   const { reset: resetReviews } = useReviews();
+  const { game, reset: resetGame } = useGame();
   const resetAll = useCallback(() => {
     reset();
     resetReviews();
-  }, [reset, resetReviews]);
+    resetGame();
+  }, [reset, resetReviews, resetGame]);
+  const earned = xpOn(game, today());
   const [tocOpen, setTocOpen] = useState(false);
   const [highlight, setHighlight] = useState<string | null>(null);
   const closeToc = useCallback(() => setTocOpen(false), []);
@@ -52,11 +57,13 @@ export default function App() {
   const pageName =
     route.page === "chapter"
       ? track?.chapters[route.n - 1]?.title
-      : route.page === "question"
-        ? track?.items.find((p) => p.key === `${id}:${route.slug}`)?.title
-        : route.page === "practice"
-          ? `${id.toUpperCase()} practice`
-          : `${id.toUpperCase()} roadmap`;
+      : route.page === "play"
+        ? "Play"
+        : route.page === "question"
+          ? track?.items.find((p) => p.key === `${id}:${route.slug}`)?.title
+          : route.page === "practice"
+            ? `${id.toUpperCase()} practice`
+            : `${id.toUpperCase()} roadmap`;
   useEffect(() => {
     document.title = pageName ? `${pageName} · Algo Playback` : "Algo Playback";
   }, [pageName]);
@@ -92,7 +99,7 @@ export default function App() {
               <a
                 key={t}
                 href={hrefFor({ track: t, page: "roadmap" })}
-                aria-current={t === id ? "true" : undefined}
+                aria-current={t === id && route.page !== "play" ? "true" : undefined}
               >
                 {t.toUpperCase()}
               </a>
@@ -109,6 +116,17 @@ export default function App() {
             aria-current={route.page === "practice" ? "page" : undefined}
           >
             Practice
+          </a>
+          <a
+            href={hrefFor({ track: "dsa", page: "play" })}
+            aria-current={route.page === "play" ? "page" : undefined}
+          >
+            Play
+            {earned > 0 && (
+              <span className="xp-chip" title="XP earned today, out of the daily goal">
+                {earned}/{DAILY_GOAL}
+              </span>
+            )}
           </a>
           <button
             className="toc-trigger"
@@ -159,6 +177,7 @@ export default function App() {
               {route.page === "roadmap" && (
                 <RoadmapPage track={track} solved={solved} onRandom={pickRandom} />
               )}
+              {route.page === "play" && <PlayPage puzzle={route.puzzle} solved={solved} />}
               {route.page === "practice" && (
                 <PracticePage
                   key={id}

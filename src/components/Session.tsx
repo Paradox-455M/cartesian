@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import type { Algorithm, Frame, GraphInput, Scalar } from "../engine/types";
+import { recordPredict } from "../hooks/useGame";
 import { usePlayback, type Playback } from "../hooks/usePlayback";
 import { usePredict } from "../hooks/usePredict";
 import type { Track } from "../tracks/types";
@@ -50,6 +51,7 @@ export function Session({ algo, problemFor, keysEnabled }: Props) {
 
   const guess = (line: number) => {
     quiz.guess(pb.index, line);
+    if (frames[pb.index + 1].line === line) recordPredict(algo.id);
     pb.setIndex(pb.index + 1);
   };
 

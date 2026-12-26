@@ -140,7 +140,7 @@ const CodeLine = memo(
         className={cls}
         aria-current={current ? "step" : undefined}
         onClick={() => onJump(n)}
-        title={guessing ? "Guess that this line runs next" : "Jump to the next time this line runs"}
+        title={guessing ? "Choose this line" : "Jump to the next time this line runs"}
         {...(guessing && {
           role: "button",
           tabIndex: 0,

@@ -118,3 +118,26 @@ test("every LLD class diagram draws", async ({ page }) => {
     await expect(page.locator(".diagram-canvas svg"), q.slug).toBeVisible({ timeout: 20_000 });
   }
 });
+
+test("finding a bug earns XP", async ({ page }) => {
+  await page.goto("/#/play/bug/binary-search-3");
+  await page.getByRole("button", { name: "Line 1", exact: true }).click();
+  await expect(page.getByText("Line 1 is fine.")).toBeVisible();
+  await page.getByRole("button", { name: "Line 3", exact: true }).click();
+  await expect(page.getByText("Found it.")).toBeVisible();
+
+  await page.getByRole("link", { name: "← Play" }).click();
+  await expect(page.getByText(/^(5|25) \/ 30 XP$/)).toBeVisible();
+  await expect(page.getByText("★ Bug spotter")).toBeVisible();
+});
+
+test("the play page fits a phone screen", async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  for (const path of ["/#/play", "/#/play/bug/spiral-13"]) {
+    await page.goto(path);
+    await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(
+      390,
+    );
+  }
+});

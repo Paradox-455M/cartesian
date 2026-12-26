@@ -55,6 +55,10 @@ All 20 chapters are open. A new one needs `algorithmIds` in `chapters.ts`, a les
 
 **HLD depth.** Longer lesson material is `Lesson.deepDive` (`hld/lessonDepth*.ts`); question deep dives are in `hld/deepDives*.ts`. All 20 chapters have both, enforced by `hld.test.ts`. What was checked against which source is in `docs/hld-review.md`.
 
+## Play (`src/play/`, `#/play`)
+
+XP rules are in `hooks/useGame.ts` (awards keyed so nothing pays twice). A spot-the-bug puzzle (`play/bugs.ts`) replaces one line of a DSA `source` and states what `call` returns before and after; `play.test.ts` runs both with `python3`. Changing an algorithm's source can move those line numbers.
+
 ## LLD track (`src/lld/`)
 
 Aimed at interview prep. Sessions show real Python (unlike HLD pseudocode) and use `scene()` (`sessions/scene.ts`) over `engine/recorder.ts`; boxes are objects, and status `absent` draws one that does not exist yet. A session needs a driver in `lld/python_check.py`: `lld.test.ts` runs the Python on many inputs and requires its output to equal the trace's final "Output" list. Question `code` must end in asserts, which the same test runs. An open chapter needs a lesson, two sessions, two questions and a higher `OPEN.lld` in `tracks/counts.ts`.

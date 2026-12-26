@@ -1,3 +1,4 @@
+import { recordReview } from "../hooks/useGame";
 import { today, type Solved } from "../hooks/useProgress";
 import { dueDate, useReviews } from "../hooks/useReviews";
 import type { PracticeItem } from "../tracks/types";
@@ -29,7 +30,13 @@ export function ReviewQueue({ items, solved }: { items: PracticeItem[]; solved: 
               >
                 {item.title}
               </a>
-              <button className="ghost" onClick={() => review(item.key, solved, true)}>
+              <button
+                className="ghost"
+                onClick={() => {
+                  review(item.key, solved, true);
+                  recordReview(item.key);
+                }}
+              >
                 Remembered
               </button>
               <button className="ghost" onClick={() => review(item.key, solved, false)}>

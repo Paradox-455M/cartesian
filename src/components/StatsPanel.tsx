@@ -1,6 +1,7 @@
 import type { Difficulty } from "../content/problems";
 import type { PracticeItem } from "../tracks/types";
 import { streaks, today, type Solved } from "../hooks/useProgress";
+import { gameDays, useGame } from "../hooks/useGame";
 import { useReviews } from "../hooks/useReviews";
 
 const LEVELS: Difficulty[] = ["Easy", "Medium", "Hard"];
@@ -22,8 +23,9 @@ export function StatsPanel({
     return { d, total: all.length, done: all.filter((p) => solved[p.key]).length };
   });
   const { days } = useReviews();
-  // A day spent reviewing keeps the streak going too.
-  const { current, best } = streaks(solved, today(), days);
+  const { game } = useGame();
+  // A day spent reviewing or playing keeps the streak going too.
+  const { current, best } = streaks(solved, today(), [...days, ...gameDays(game)]);
 
   // Three arcs on one ring, each sized by that difficulty's share of all problems and filled by progress.
   const R = 42;

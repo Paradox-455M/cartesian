@@ -129,7 +129,7 @@ export function PracticePage({ track, solved, onToggle, onReset, highlight, onRa
             }
             onBlur={() => setConfirmReset(false)}
           >
-            {confirmReset ? "Click again to erase progress in all tracks" : "Reset progress"}
+            {confirmReset ? "Click again to erase all progress and points" : "Reset progress"}
           </button>
         </div>
       </div>

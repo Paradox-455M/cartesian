@@ -6,6 +6,7 @@ export type Route =
   | { track: TrackId; page: "roadmap" }
   | { track: TrackId; page: "practice" }
   | { track: TrackId; page: "chapter"; n: number }
+  | { track: "dsa"; page: "play"; puzzle?: string }
   | { track: "hld" | "lld"; page: "question"; slug: string };
 
 export function parseHash(hash: string): Route {
@@ -16,6 +17,11 @@ export function parseHash(hash: string): Route {
     const n = Number(ch[1]);
     return n >= 1 && n <= OPEN[track] ? { track, page: "chapter", n } : { track, page: "roadmap" };
   }
+  const play = track === "dsa" && path.match(/^\/play(?:\/bug\/([a-z0-9-]+))?$/);
+  if (play)
+    return play[1]
+      ? { track: "dsa", page: "play", puzzle: play[1] }
+      : { track: "dsa", page: "play" };
   const q = path.match(/^\/question\/([a-z0-9-]+)$/);
   if (q && track !== "dsa") return { track, page: "question", slug: q[1] };
   if (path === "/practice") return { track, page: "practice" };
@@ -25,6 +31,7 @@ export function parseHash(hash: string): Route {
 export function hrefFor(r: Route) {
   const base = r.track === "dsa" ? "#" : `#/${r.track}`;
   if (r.page === "chapter") return `${base}/chapter/${r.n}`;
+  if (r.page === "play") return r.puzzle ? `#/play/bug/${r.puzzle}` : "#/play";
   if (r.page === "question") return `${base}/question/${r.slug}`;
   if (r.page === "practice") return `${base}/practice`;
   return r.track === "dsa" ? "#/" : base;
