@@ -61,6 +61,14 @@ const Plans = ({ plans }: { plans: NonNullable<SchemaProblem["plans"]> }) => (
   </>
 );
 
+const Runs = ({ q }: { q: SchemaProblem }) => (
+  <p className="muted">
+    {q.sqliteOnly
+      ? "Written for SQLite: parts of this need different syntax elsewhere."
+      : "Checked on SQLite and PostgreSQL. Not on MySQL, which needs changes for some of this syntax."}
+  </p>
+);
+
 /** With a diagram, it is the solution and the SQL follows; without one, the SQL is the answer. */
 const schemaParts = (q: SchemaProblem) => [
   { title: "Requirements", body: () => <ul>{bullets(q.requirements)}</ul> },
@@ -70,9 +78,27 @@ const schemaParts = (q: SchemaProblem) => [
           title: "Solution",
           body: () => <MermaidView source={q.diagram!} label={`Table diagram: ${q.title}`} />,
         },
-        { title: "SQL", body: () => <Code text={q.ddl} /> },
+        {
+          title: "SQL",
+          body: () => (
+            <>
+              <Runs q={q} />
+              <Code text={q.ddl} />
+            </>
+          ),
+        },
       ]
-    : [{ title: "Solution", body: () => <Code text={q.ddl} /> }]),
+    : [
+        {
+          title: "Solution",
+          body: () => (
+            <>
+              <Runs q={q} />
+              <Code text={q.ddl} />
+            </>
+          ),
+        },
+      ]),
   ...(q.plans ? [{ title: "Query plans", body: () => <Plans plans={q.plans!} /> }] : []),
   {
     title: "Trade-offs",

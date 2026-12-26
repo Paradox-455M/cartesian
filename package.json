@@ -9,6 +9,7 @@
     "preview": "vite preview",
     "typecheck": "tsc -b --noEmit",
     "test": "vitest run src",
+    "test:dialects": "DB_DIALECTS=1 vitest run src/db/dialects.test.ts",
     "test:e2e": "playwright test",
     "format": "prettier --write src e2e index.html vite.config.ts playwright.config.ts",
     "format:check": "prettier --check src e2e index.html vite.config.ts playwright.config.ts"

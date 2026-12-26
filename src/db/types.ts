@@ -44,6 +44,8 @@ export interface SchemaProblem extends Problem {
   plans?: { sql: string; uses: string | null }[];
   /** SQL that creates the tables. */
   ddl: string;
+  /** The SQL uses something PostgreSQL does not have. */
+  sqliteOnly?: boolean;
   /** Rows the constraints accept. */
   accepts: string;
   /** Statements that must then fail, each breaking one rule. */

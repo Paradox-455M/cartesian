@@ -720,6 +720,7 @@ INSERT INTO order_lines VALUES (100, 'P1', 2, 10);`,
       "The chat list is read far more often than messages are sent.",
       "Each member has their own unread count per chat.",
     ],
+    sqliteOnly: true,
     ddl: `CREATE TABLE messages (
   chat_id INTEGER NOT NULL,
   seq INTEGER NOT NULL,          -- position within the chat
@@ -785,6 +786,7 @@ INSERT INTO memberships VALUES (7, 1, 1, '2026-01-02');`,
       "Attributes differ by category and should not need a schema change.",
       "Listing a category by price must be fast.",
     ],
+    sqliteOnly: true,
     ddl: `CREATE TABLE products (
   sku TEXT PRIMARY KEY NOT NULL,
   category TEXT NOT NULL,
@@ -1324,6 +1326,7 @@ INSERT INTO payments VALUES ('r1', 1, 500, 'accepted') ON CONFLICT (request_id) 
       "A balance is derived from the entries.",
       "Reading one account's history is fast.",
     ],
+    sqliteOnly: true,
     ddl: `CREATE TABLE entries (
   id INTEGER PRIMARY KEY,
   account_id INTEGER NOT NULL,

@@ -2,7 +2,7 @@
 import { execFileSync } from "node:child_process";
 import { fileURLToPath } from "node:url";
 import { describe, expect, it } from "vitest";
-import type { Cell, Field } from "../engine/types";
+import type { Cell } from "../engine/types";
 import { hrefFor, parseHash } from "../hooks/useRoute";
 import { OPEN } from "../tracks/counts";
 import { db } from "../tracks/db";
@@ -11,51 +11,10 @@ import { dbChapters } from "./chapters";
 import { dbLessons } from "./lessons";
 import { questions } from "./questions";
 import { sessions } from "./sessions";
-
-let seed = 7;
-const rand = (n: number) => (seed = (seed * 48271) % 2147483647) % n;
-
-function random(f: Field): unknown {
-  if (f.kind === "numbers")
-    return Array.from({ length: rand(f.maxLen + 1) }, () =>
-      f.gaps && rand(4) === 0 ? null : f.min + rand(f.max - f.min + 1),
-    );
-  if (f.kind === "number") return f.min + rand(f.max - f.min + 1);
-  if (f.kind === "choice") return f.options[rand(f.options.length)].value;
-  const letters = [..."ABCDMP?abc"].filter((c) => f.allowed.test(c));
-  return Array.from({ length: rand(f.maxLen + 1) }, () => letters[rand(letters.length)]).join("");
-}
+import { casesFor } from "./cases";
 
 /** Each session on its default input, on empty input and on many random ones. */
-const cases = sessions.flatMap((s) => {
-  const empty = Object.fromEntries(
-    s.fields.map((f) => [
-      f.key,
-      f.kind === "numbers"
-        ? []
-        : f.kind === "choice"
-          ? f.options[0].value
-          : f.kind === "number"
-            ? f.min
-            : "",
-    ]),
-  );
-  const inputs = [
-    s.defaultInput,
-    empty,
-    ...Array.from({ length: 200 }, () =>
-      Object.fromEntries(s.fields.map((f) => [f.key, random(f)])),
-    ),
-  ];
-  return inputs.map((input) => ({
-    id: s.id,
-    input,
-    run:
-      "tables" in s
-        ? { sql: s.source, tables: s.tables(input) }
-        : { source: s.source, call: s.call(input) },
-  }));
-});
+const cases = casesFor(200);
 
 const results: (Cell[][] | string)[] = JSON.parse(
   execFileSync("python3", [fileURLToPath(new URL("python_check.py", import.meta.url))], {

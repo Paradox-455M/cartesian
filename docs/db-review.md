@@ -33,11 +33,25 @@ behaves like it, serialization failures need retries, deadlock detection and the
 MySQL through search summaries of the 8.4 and 8.0 manuals: repeatable read by default, locking reads
 seeing the latest rows, smaller transactions chosen as deadlock victims, `SKIP LOCKED`. The write
 skew session models serializable as "abort if anything read has changed", which is stricter and
-simpler than PostgreSQL's real detection. SQL in comments that SQLite cannot run (`FOR UPDATE`,
-`SKIP LOCKED`, `now()`) has not been executed anywhere.
+simpler than PostgreSQL's real detection, though the two agree on this session's schedules. SQL in comments
+that uses `now()` or `ON CONFLICT` has not been executed as written.
 
 Also from general knowledge, not found on the pages read: that PostgreSQL recovery needs no undo pass,
 and that SQL Server escalates row locks to table locks.
+
+## Run on real servers
+
+`npm run test:dialects` (a CI job) runs, on PostgreSQL 17 and MySQL 8.4:
+
+- every SQL session, on its default, empty and random inputs, and every query problem
+- every schema problem, on PostgreSQL. Three use SQLite-only syntax and say so on the page
+- the lost-update session, for every order of turns up to eight, on both at their default levels
+- the write-skew session, the same way, on PostgreSQL at repeatable read and serializable
+- alias in `WHERE`, ungrouped columns, two-row scalar subqueries, `NULL` in `UNIQUE` and `NOT IN`,
+  rolling back `TRUNCATE`, indexes on foreign keys, `SKIP LOCKED` and deadlock detection
+
+Not run there: query plans and index choice (SQLite only), MySQL's schema syntax, `VACUUM`,
+checkpoints, crash recovery and anything about MongoDB or DynamoDB.
 
 Not checked against a source: that PostgreSQL and MySQL reject an alias in `WHERE` (standard SQL
 behaviour), and the dialect notes in problem follow-ups (date subtraction, `ROLLUP`, null-safe
