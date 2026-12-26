@@ -1,5 +1,6 @@
 import { Rich } from "../components/LessonView";
-import { MermaidView } from "../components/MermaidView";
+import { useEffect } from "react";
+import { MermaidView, warmDiagram } from "../components/MermaidView";
 import { MissingQuestion, QuestionShell } from "../components/QuestionShell";
 import type { Solved } from "../hooks/useProgress";
 import { lldChapters } from "../lld/chapters";
@@ -89,6 +90,7 @@ interface Props {
 
 export function LldQuestionPage({ slug, solved, onToggle }: Props) {
   const q = questions.find((x) => x.slug === slug);
+  useEffect(() => (q ? warmDiagram(q.diagram) : undefined), [q]);
   if (!q) return <MissingQuestion track="lld" />;
   return (
     <QuestionShell

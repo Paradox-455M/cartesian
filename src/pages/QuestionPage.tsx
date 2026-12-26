@@ -1,6 +1,6 @@
-import { type ReactNode } from "react";
+import { useEffect, type ReactNode } from "react";
 import { Rich } from "../components/LessonView";
-import { MermaidView } from "../components/MermaidView";
+import { MermaidView, warmDiagram } from "../components/MermaidView";
 import { MissingQuestion, QuestionShell } from "../components/QuestionShell";
 import { toMermaid } from "../hld/mermaid";
 import { hldChapters } from "../hld/chapters";
@@ -171,6 +171,10 @@ interface Props {
 
 export function QuestionPage({ slug, solved, onToggle }: Props) {
   const q = questions.find((x) => x.slug === slug);
+  useEffect(() => {
+    const solution = q && solutions[q.slug];
+    return solution ? warmDiagram(toMermaid(solution), toMermaid(solution, true)) : undefined;
+  }, [q]);
   if (!q) return <MissingQuestion track="hld" />;
   const chapter = hldChapters[q.chapter - 1];
   return (

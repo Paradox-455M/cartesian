@@ -29,6 +29,41 @@ async function draw(source: string) {
   return (await mermaid.render(`mermaid-${++renders}`, source)).svg;
 }
 
+/** Drawings by colour scheme and source, so a diagram warmed up earlier appears at once. */
+const drawings = new Map<string, Promise<string>>();
+
+function drawing(source: string, dark: boolean) {
+  const key = `${dark}\n${source}`;
+  let svg = drawings.get(key);
+  if (!svg) {
+    svg = draw(source);
+    drawings.set(key, svg);
+    svg.catch(() => drawings.delete(key)); // try again next time
+  }
+  return svg;
+}
+
+/**
+ * Draws a diagram ahead of time, while the browser is idle, unless the visitor is saving data.
+ * Returns a function that cancels it if it has not started.
+ */
+export function warmDiagram(source: string, darkSource = source) {
+  const link = (navigator as { connection?: { saveData?: boolean; effectiveType?: string } })
+    .connection;
+  if (link?.saveData || link?.effectiveType?.includes("2g")) return () => {};
+  const start = () => {
+    const dark = darkQuery().matches;
+    drawing(dark ? darkSource : source, dark).catch(() => {}); // reported when it is shown
+  };
+  // Safari has no requestIdleCallback.
+  if (!window.requestIdleCallback) {
+    const timer = window.setTimeout(start, 500);
+    return () => window.clearTimeout(timer);
+  }
+  const idle = window.requestIdleCallback(start, { timeout: 2000 });
+  return () => window.cancelIdleCallback(idle);
+}
+
 interface Props {
   /** Mermaid source; this is also what Copy and "Open in Mermaid" hand out. */
   source: string;
@@ -72,7 +107,7 @@ export function MermaidView({ source, darkSource = source, label }: Props) {
 
   useEffect(() => {
     let cancelled = false;
-    draw(dark ? darkSource : source).then(
+    drawing(dark ? darkSource : source, dark).then(
       (svg) => {
         if (cancelled || !box.current) return;
         box.current.innerHTML = svg;

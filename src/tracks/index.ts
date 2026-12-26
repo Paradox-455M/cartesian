@@ -8,6 +8,8 @@ const loaders: Record<TrackId, () => Promise<Track>> = {
   lld: () => import("./lld").then((m) => m.lld),
 };
 
+export const preloadTrack = (id: TrackId) => void loaders[id]().catch(() => {});
+
 /** `track` is undefined until the requested track has arrived. */
 export function useTrack(id: TrackId) {
   const { value, failed } = useLoaded(loaders[id]);

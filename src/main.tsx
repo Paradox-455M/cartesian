@@ -6,6 +6,11 @@ import "@fontsource/ibm-plex-mono/latin-600.css";
 import "@fontsource/instrument-serif/latin-400.css";
 import App from "./App";
 import "./styles.css";
+import { parseHash } from "./hooks/useRoute";
+import { preloadTrack } from "./tracks";
+
+// Ask for the track before React has to get as far as rendering.
+preloadTrack(parseHash(window.location.hash).track);
 
 createRoot(document.getElementById("root")!).render(
   <StrictMode>
