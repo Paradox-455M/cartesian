@@ -124,17 +124,21 @@ function Puzzle({ bug }: { bug: Bug }) {
 }
 
 /** The question lists are big, so they are fetched only when an interview starts. */
-const questionLists: Record<"hld" | "lld", () => Promise<{ slug: string }[]>> = {
+const questionLists: Record<"hld" | "lld" | "db", () => Promise<{ slug: string }[]>> = {
   hld: () => import("../hld/questions").then((m) => m.questions),
   lld: () => import("../lld/questions").then((m) => m.questions),
+  // Only the design problems: a query is practice, not an interview.
+  db: () => import("../db/questions").then((m) => m.questions.filter((q) => "ddl" in q)),
 };
 
 function Interviews() {
   const { game } = useGame();
   const [failed, setFailed] = useState(false);
-  const startInterview = async (track: "hld" | "lld") => {
+  const startInterview = async (track: keyof typeof questionLists) => {
     try {
-      const done = game.interviews.map((i) => i.key.slice(4));
+      const done = game.interviews
+        .filter((i) => i.key.startsWith(`${track}:`))
+        .map((i) => i.key.slice(track.length + 1));
       const { slug } = pickQuestion(await questionLists[track](), done);
       window.location.hash = hrefFor({ track, page: "question", slug, mock: true });
     } catch {
@@ -156,6 +160,9 @@ function Interviews() {
         <button className="ghost" onClick={() => startInterview("lld")}>
           Start an object design interview
         </button>
+        <button className="ghost" onClick={() => startInterview("db")}>
+          Start a database design interview
+        </button>
       </div>
       {failed && <p role="alert">Could not load the questions. Check your connection.</p>}
       {game.interviews.length > 0 && (
@@ -174,7 +181,7 @@ function Interviews() {
               .map((i, n) => (
                 <tr key={n}>
                   <td>
-                    <a href={`#/${i.key.slice(0, 3)}/question/${i.key.slice(4)}`}>{i.title}</a>
+                    <a href={`#/${i.key.replace(":", "/question/")}`}>{i.title}</a>
                   </td>
                   <td>
                     {i.day} · {i.minutes} min

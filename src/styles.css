@@ -2471,3 +2471,9 @@ a {
   font-family: "IBM Plex Mono", monospace;
   white-space: pre-wrap;
 }
+
+.site-footer {
+  margin: 56px 0 24px;
+  text-align: center;
+  font-size: 13px;
+}

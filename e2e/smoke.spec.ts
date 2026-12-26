@@ -247,3 +247,22 @@ test("runs a typed query and says whether it is right", async ({ page }) => {
   await box.press("ControlOrMeta+Enter");
   await expect(page.locator(".sql-verdict")).toContainText("Correct");
 });
+
+test("a database design interview is scored and linked from its history", async ({ page }) => {
+  await page.goto("/#/play");
+  await page.getByRole("button", { name: "Start a database design interview" }).click();
+  await expect(page).toHaveURL(/#\/db\/question\/[a-z0-9-]+\/mock$/);
+  const url = page.url().replace("/mock", "");
+  await expect(page.getByRole("button", { name: /Reveal/ })).toHaveCount(0);
+  await page.getByRole("button", { name: "Finish and see the answer" }).click();
+  for (const group of await page.locator(".score-form fieldset").all())
+    await group.getByLabel("1").check();
+  await page.getByRole("button", { name: "Save score" }).click();
+  await page.goto("/#/play");
+  await page.getByRole("cell").getByRole("link").click();
+  await expect(page).toHaveURL(url);
+  await expect(page.getByRole("link", { name: "Report it on GitHub" })).toHaveAttribute(
+    "href",
+    /issues\/new\?title=Mistake/,
+  );
+});

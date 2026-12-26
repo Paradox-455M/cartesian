@@ -32,6 +32,11 @@ const loading = (
   </p>
 );
 
+/** A new issue naming the page it was opened from. */
+const reportUrl = (page: string) =>
+  "https://github.com/Paradox-455M/cartesian/issues/new?" +
+  new URLSearchParams({ title: `Mistake on ${page || "the home page"}: ` });
+
 export default function App() {
   const [route, go] = useRoute();
   const { solved, toggle, reset } = useProgress();
@@ -208,6 +213,7 @@ export default function App() {
                 (route.track === "db" ? (
                   <DbQuestionPage
                     key={route.slug}
+                    mock={route.mock}
                     slug={route.slug}
                     solved={solved}
                     onToggle={toggle}
@@ -242,6 +248,13 @@ export default function App() {
           />
         </>
       )}
+
+      <footer className="site-footer muted">
+        Found a mistake?{" "}
+        <a href={reportUrl(window.location.hash)} target="_blank" rel="noreferrer">
+          Report it on GitHub
+        </a>
+      </footer>
     </div>
   );
 }

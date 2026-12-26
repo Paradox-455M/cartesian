@@ -25,8 +25,7 @@ export function parseHash(hash: string): Route {
   const q = path.match(/^\/question\/([a-z0-9-]+)(\/mock)?$/);
   if (q && track !== "dsa") {
     const route = { track, page: "question", slug: q[1] } as const;
-    // There are no mock interviews on database questions.
-    return q[2] && track !== "db" ? { ...route, mock: true } : route;
+    return q[2] ? { ...route, mock: true } : route;
   }
   if (path === "/practice") return { track, page: "practice" };
   return { track, page: "roadmap" };

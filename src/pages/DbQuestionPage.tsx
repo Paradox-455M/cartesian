@@ -125,9 +125,10 @@ interface Props {
   slug: string;
   solved: Solved;
   onToggle(key: string): void;
+  mock?: boolean;
 }
 
-export function DbQuestionPage({ slug, solved, onToggle }: Props) {
+export function DbQuestionPage({ slug, solved, onToggle, mock }: Props) {
   const q = questions.find((x) => x.slug === slug);
   useEffect(() => (q && "diagram" in q && q.diagram ? warmDiagram(q.diagram) : undefined), [q]);
   if (!q) return <MissingQuestion track="db" />;
@@ -149,6 +150,7 @@ export function DbQuestionPage({ slug, solved, onToggle }: Props) {
       sections={"ddl" in q ? schemaParts(q) : queryParts(q)}
       solved={solved}
       onToggle={onToggle}
+      mock={mock}
     />
   );
 }
