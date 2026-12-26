@@ -35,6 +35,8 @@ export function SqlEditor({ question: q }: { question: QueryProblem }) {
         value={sql}
         rows={8}
         spellCheck={false}
+        // Or a verdict could land under a query it was not for.
+        readOnly={running}
         autoCapitalize="off"
         autoComplete="off"
         autoCorrect="off"

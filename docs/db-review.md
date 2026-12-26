@@ -53,7 +53,5 @@ and that SQL Server escalates row locks to table locks.
 Not run there: query plans and index choice (SQLite only), MySQL's schema syntax, `VACUUM`,
 checkpoints, crash recovery and anything about MongoDB or DynamoDB.
 
-Not checked against a source: that PostgreSQL and MySQL reject an alias in `WHERE` (standard SQL
-behaviour), and the dialect notes in problem follow-ups (date subtraction, `ROLLUP`, null-safe
-equality). Nothing has been run on a real PostgreSQL or MySQL server, and nobody else has reviewed
-the text.
+Not checked against a source: the dialect notes in problem follow-ups (date subtraction, `ROLLUP`,
+null-safe equality). Nobody else has reviewed the text.

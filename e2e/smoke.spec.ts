@@ -259,6 +259,8 @@ test("a database design interview is scored and linked from its history", async 
     await group.getByLabel("1").check();
   await page.getByRole("button", { name: "Save score" }).click();
   await page.goto("/#/play");
+  // The history has to survive being read back from storage.
+  await page.reload();
   await page.getByRole("cell").getByRole("link").click();
   await expect(page).toHaveURL(url);
   await expect(page.getByRole("link", { name: "Report it on GitHub" })).toHaveAttribute(

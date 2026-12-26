@@ -1,4 +1,5 @@
 /// <reference types="node" />
+import { parseGame } from "../hooks/useGame";
 import { execFileSync } from "node:child_process";
 import { fileURLToPath } from "node:url";
 import { describe, expect, it } from "vitest";
@@ -57,6 +58,17 @@ describe("spot the bug", () => {
     const route = { track: "lld", page: "question", slug: "a", mock: true } as const;
     expect(hrefFor(route)).toBe("#/lld/question/a/mock");
     expect(parseHash(hrefFor(route))).toEqual(route);
+  });
+
+  it("reads back interviews from every track that has them", () => {
+    const interviews = ["hld", "lld", "db"].map((track) => ({
+      key: `${track}:a`,
+      title: "A",
+      day: "2026-03-01",
+      scores: [2, 1, 0, 2],
+      minutes: 30,
+    }));
+    expect(parseGame(JSON.stringify({ interviews })).interviews).toEqual(interviews);
   });
 
   it("awards badges from what was done", () => {

@@ -10,7 +10,7 @@ export interface Game {
 
 /** One finished mock interview, scored by the person who sat it. */
 export interface Interview {
-  /** "hld:<slug>" or "lld:<slug>". */
+  /** "hld:<slug>", "lld:<slug>" or "db:<slug>". */
   key: string;
   title: string;
   day: string;
@@ -50,7 +50,7 @@ export function parseGame(raw: string | null): Game {
         out.awards[key] = { xp: a.xp as number, day: a.day };
     for (const i of (Array.isArray(data?.interviews) ? data.interviews : []) as Interview[])
       if (
-        /^(hld|lld):[a-z0-9-]+$/.test(i?.key) &&
+        /^(hld|lld|db):[a-z0-9-]+$/.test(i?.key) &&
         typeof i.title === "string" &&
         DAY.test(i.day) &&
         Array.isArray(i.scores) &&
