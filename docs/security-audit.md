@@ -25,6 +25,11 @@ The audit covered the source, dependencies, the public repository and its settin
 
 ## Notes
 
+- Added later with offline support: `npm audit` reports 4 moderate findings in `glob` and
+  `minimatch`, pulled in by `vite-plugin-pwa`. They run only at build time, on file patterns from
+  `vite.config.ts`; `npm audit --omit=dev` is clean. Pinning a newer `minimatch` broke the build's
+  file search, so this waits for an upstream release.
+- The service worker caches same-origin files only, and pages are fetched from the network first.
 - `style-src` allows `'unsafe-inline'` because Mermaid injects `<style>` into its SVG.
 - A new third-party script, font or API must be added to the policy in `vercel.json`, or the browser
   will block it.

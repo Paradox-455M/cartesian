@@ -161,3 +161,22 @@ test("a mock interview hides the answer until finished, then saves a score", asy
   await page.getByRole("link", { name: "← Play" }).click();
   await expect(page.getByRole("cell", { name: "8/8" })).toBeVisible();
 });
+
+test("works with the network off after one visit", async ({ page, context }) => {
+  await page.goto("/#/lld/question/parking-lot");
+  await page.evaluate(() => navigator.serviceWorker.ready);
+  await page.waitForFunction(() => !!navigator.serviceWorker.controller);
+  await page.reload();
+  await page.getByRole("button", { name: /Reveal solution/ }).click();
+  await expect(page.locator(".diagram-canvas svg")).toBeVisible();
+
+  await context.setOffline(true);
+  await page.reload();
+  await page.getByRole("button", { name: /Reveal solution/ }).click();
+  await expect(page.locator(".diagram-canvas svg")).toBeVisible();
+  // Pages never opened while online.
+  for (const path of ["/#/chapter/7", "/#/hld/chapter/9", "/#/play"]) {
+    await page.goto(path);
+    await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
+  }
+});

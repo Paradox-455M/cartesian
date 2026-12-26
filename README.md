@@ -54,6 +54,9 @@ The practice page lists what is due; "Forgot" starts the intervals again.
 **Play.** Earn XP for predicting lines, finding the one broken line in 32 spot-the-bug puzzles,
 the daily challenge, passed reviews and timed mock interviews you score yourself. Levels, a daily goal and badges, all saved in your browser.
 
+**Offline.** Install it from the browser like an app. After one visit, lessons, playback and
+questions work without a connection; each kind of diagram does once you have seen it online.
+
 ## How it works
 
 **Record, then replay.** Each algorithm is a hand-instrumented TypeScript twin of the Python shown on screen.

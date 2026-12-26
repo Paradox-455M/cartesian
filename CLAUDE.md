@@ -31,6 +31,8 @@ This directory is its own git repository. Do not stage, commit or clean unless a
 
 **Loading.** The roadmap does not download chapter code: `App` asks for the track, `ChapterPage` and the lesson text (`tracks/lessons.ts`) together, through `hooks/useLoaded.ts`. Chapters deliberately avoid `Suspense`, which delays showing content.
 
+**Offline** is `vite-plugin-pwa` in `vite.config.ts`: pages are network-first, the app's own chunks are precached, and mermaid's chunks are cached on first use (`findAppFiles` tells them apart).
+
 **Security headers** are in `vercel.json`. The CSP allows only same-origin assets (fonts are self-hosted), so a new third-party resource must be added there.
 
 **Data flow:** `track.sessionById` → `ChapterPage` picks an algorithm → `Session` (keyed by `algo.id`, owns the editable input, memoizes the trace) → `usePlayback` cursor → `CodePane`, the views, `Scrubber`. `InputEditor` is generated from `Algorithm.fields`; graph algorithms additionally set `graph` and keep a `GraphInput` under `input.graph`.
