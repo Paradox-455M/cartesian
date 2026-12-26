@@ -1,0 +1,240 @@
+import type { Lesson } from "../content/lessonTypes";
+
+const pg = (page: string, title: string) => ({
+  title: `PostgreSQL docs: ${title}`,
+  url: `https://www.postgresql.org/docs/current/${page}.html`,
+});
+const lite = (page: string, title: string) => ({
+  title: `SQLite docs: ${title}`,
+  url: `https://www.sqlite.org/${page}.html`,
+});
+
+export const dbLessons: Lesson[] = [
+  {
+    n: 1,
+    intro:
+      "A relational database stores **rows** in **tables**, and you describe the rows you want rather than how to fetch them. To predict what a query returns, you need the order it is evaluated in and the odd behaviour of **NULL**.",
+    sections: [
+      {
+        heading: "Written order is not running order",
+        body: [
+          "You write `SELECT` first, but logically it runs near the end. The result is as if the database had done these in order, whatever it really does to go faster.",
+        ],
+        bullets: [
+          "`FROM` and joins: build the set of rows.",
+          "`WHERE`: keep the rows whose condition is TRUE.",
+          "`GROUP BY`, then `HAVING`: form groups and filter them.",
+          "`SELECT`: compute the output columns.",
+          "`ORDER BY`, then `LIMIT`: sort and cut.",
+        ],
+      },
+      {
+        heading: "So an alias is not visible in WHERE",
+        body: [
+          "`SELECT price * qty AS total ... WHERE total > 100` fails in PostgreSQL and MySQL, because `total` does not exist yet when `WHERE` runs. Repeat the expression, or wrap the query in another one. SQLite happens to accept it, which is why code that works there can fail elsewhere.",
+        ],
+      },
+      {
+        heading: "NULL means unknown",
+        body: [
+          "`NULL = NULL` is not true: comparing two unknown things gives **UNKNOWN**. Conditions have three results, and `WHERE` keeps only TRUE. Test for it with `IS NULL` and `IS NOT NULL`.",
+          "`NOT IN` is the sharpest trap. If the list contains a NULL, `x NOT IN (...)` can never be TRUE, so the query returns nothing.",
+        ],
+      },
+      {
+        heading: "No order unless you ask",
+        body: [
+          "A table is a set of rows. Without `ORDER BY` the database may return them in any order, and the order can change after an update or an index. If two rows can tie, add a second sort column.",
+        ],
+      },
+    ],
+    costs: [
+      { op: "`WHERE`", cost: "filters rows" },
+      { op: "`ORDER BY`", cost: "sorts the output" },
+      { op: "`LIMIT n`", cost: "keeps the first n", note: "standard SQL: FETCH FIRST" },
+      { op: "`DISTINCT`", cost: "removes duplicates" },
+      { op: "`IS NULL`", cost: "tests for unknown" },
+      { op: "`COALESCE(a, b)`", cost: "first non-NULL" },
+    ],
+    pitfalls: [
+      "`= NULL` instead of `IS NULL`: it is never true.",
+      "`<> 'x'` silently dropping the rows where the column is NULL.",
+      "`LIMIT` without `ORDER BY`, which returns an arbitrary few.",
+      "`AND` binds tighter than `OR`: use brackets when mixing them.",
+    ],
+    interview: [
+      {
+        q: "What is the difference between a primary key and a unique constraint?",
+        a: "Both forbid duplicates. A table has one primary key, its columns cannot be NULL, and it is what foreign keys point at by default. A table can have several unique constraints, and in PostgreSQL, MySQL and SQLite their columns may hold several NULLs.",
+      },
+      {
+        q: "Why is `SELECT *` discouraged in application code?",
+        a: "It fetches columns nobody uses, stops the database answering from an index alone, and changes shape when a column is added, which can break code that reads by position.",
+      },
+      {
+        q: "`DELETE`, `TRUNCATE` and `DROP`: what differs?",
+        a: "`DELETE` removes chosen rows and fires row triggers. `TRUNCATE` empties the table quickly without visiting rows. `DROP` removes the table itself. Whether `TRUNCATE` can be rolled back depends on the database: it can in PostgreSQL, not in MySQL.",
+      },
+      {
+        q: "How does pagination with `OFFSET` behave on page 10,000?",
+        a: "Badly: the database still produces and discards every skipped row. Keyset pagination remembers the last value seen (`WHERE (created, id) < (?, ?) ORDER BY created DESC, id DESC LIMIT 20`) and costs the same on every page.",
+      },
+    ],
+    tryIt:
+      "In the second session, make every city unknown (`??????`) and predict the result before you step.",
+    sources: [
+      pg("queries-table-expressions", "Table expressions"),
+      pg("functions-comparison", "Comparison functions"),
+      pg("queries-order", "Sorting rows"),
+      lite("lang_select", "SELECT"),
+    ],
+  },
+  {
+    n: 2,
+    intro:
+      "Data is split across tables so each fact is stored once. A **join** puts it back together. Picture every pair of rows, then keep the pairs that satisfy `ON`: real databases are cleverer, but the answer is the same.",
+    sections: [
+      {
+        heading: "The kinds of join",
+        body: ["They differ only in what happens to a row that matched nothing."],
+        bullets: [
+          "**Inner**: it disappears.",
+          "**Left**: every left row survives, with NULLs for the right side. **Right** is the mirror image.",
+          "**Full**: both sides survive.",
+          "**Cross**: no condition, every pair.",
+        ],
+      },
+      {
+        heading: "ON and WHERE differ in an outer join",
+        body: [
+          "`ON` decides which pairs match. `WHERE` runs afterwards on the joined rows. In a left join, a condition on the right table placed in `WHERE` removes the NULL rows, turning it back into an inner join. Put it in `ON` to filter what may match while keeping every left row.",
+        ],
+      },
+      {
+        heading: "Joins can multiply rows",
+        body: [
+          "A customer with 3 orders and 2 addresses, joined to both, appears 6 times, and a `SUM` of order amounts doubles. Aggregate each side before joining, or check for existence with `EXISTS` instead of joining.",
+        ],
+      },
+      {
+        heading: "Self joins",
+        body: [
+          "A table can join to itself under two aliases: an employee row to the row of their manager, or each flight to a connecting one.",
+        ],
+      },
+    ],
+    costs: [
+      { op: "`JOIN ... ON`", cost: "matching pairs" },
+      { op: "`LEFT JOIN`", cost: "all left rows" },
+      { op: "`CROSS JOIN`", cost: "every pair" },
+      { op: "`LEFT JOIN ... IS NULL`", cost: "rows with no match" },
+      { op: "`EXISTS`", cost: "is there any match" },
+    ],
+    pitfalls: [
+      "Filtering the right table of a left join in `WHERE`.",
+      "Forgetting the `ON` condition and getting every pair.",
+      "Summing after a join that duplicated the rows.",
+      "Expecting NULL keys to match each other.",
+    ],
+    interview: [
+      {
+        q: "What is the difference between `JOIN` and `UNION`?",
+        a: "A join puts columns side by side from rows that match. A union stacks the rows of two results that have the same columns; `UNION` removes duplicates and `UNION ALL` keeps them, which is cheaper.",
+      },
+      {
+        q: '`EXISTS`, `IN` or a join: which for "customers who have ordered"?',
+        a: "`EXISTS` or `IN` say it directly and return each customer once. A join returns one row per order, so it needs `DISTINCT`. Modern planners often run all three the same way; choose the clearest one.",
+      },
+      {
+        q: "Why can `NOT IN` return nothing when `NOT EXISTS` returns rows?",
+        a: "If the subquery yields a NULL, `x NOT IN (...)` is UNKNOWN for every `x`. `NOT EXISTS` only asks whether a matching row is there, so NULLs do not poison it.",
+      },
+      {
+        q: "Should a foreign key column be indexed?",
+        a: "Usually. PostgreSQL does not create that index for you, and without it both joins from the parent and deletes of a parent row scan the child table. MySQL's InnoDB does require one and creates it if missing.",
+      },
+    ],
+    tryIt: "In the first session, give one customer two orders and watch their name appear twice.",
+    sources: [
+      pg("tutorial-join", "Joins between tables"),
+      pg("queries-table-expressions", "Joined tables"),
+      pg("ddl-constraints", "Constraints and foreign keys"),
+      lite("lang_select", "SELECT"),
+    ],
+  },
+  {
+    n: 3,
+    intro:
+      "`GROUP BY` collapses the rows that share a value into one, and **aggregate functions** summarise each group. Most mistakes come from filtering in the wrong place or counting the wrong thing.",
+    sections: [
+      {
+        heading: "One row per group",
+        body: [
+          "Every column in `SELECT` must either be grouped by or sit inside an aggregate, because a group of many rows has no single value otherwise. PostgreSQL and MySQL (in its default `ONLY_FULL_GROUP_BY` mode) reject the query; SQLite picks a value from some row.",
+        ],
+      },
+      {
+        heading: "WHERE before, HAVING after",
+        body: [
+          "`WHERE` filters rows before grouping and cannot see aggregates. `HAVING` filters whole groups and can. Filter in `WHERE` whenever possible: fewer rows are grouped.",
+        ],
+      },
+      {
+        heading: "What each aggregate counts",
+        body: ["All of them except `COUNT(*)` ignore NULL."],
+        bullets: [
+          "`COUNT(*)` counts rows; `COUNT(col)` counts rows where `col` is not NULL.",
+          "`COUNT(DISTINCT col)` counts different values.",
+          "`SUM` and `AVG` of no values are NULL, not 0.",
+        ],
+      },
+      {
+        heading: "Conditional aggregation",
+        body: [
+          "`SUM(CASE WHEN status = 'paid' THEN 1 ELSE 0 END)` counts one kind of row without filtering the others away, so several measures come out of one pass. PostgreSQL and SQLite also accept `COUNT(*) FILTER (WHERE ...)`.",
+        ],
+      },
+    ],
+    costs: [
+      { op: "`GROUP BY`", cost: "one row per group" },
+      { op: "`HAVING`", cost: "filters groups" },
+      { op: "`COUNT(*)`", cost: "rows" },
+      { op: "`COUNT(x)`", cost: "non-NULL values" },
+      { op: "`CASE WHEN`", cost: "conditional value" },
+    ],
+    pitfalls: [
+      "An aggregate in `WHERE`.",
+      "`AVG` quietly leaving NULLs out of the divisor.",
+      "Integer division: in PostgreSQL and SQLite `7 / 2` is `3`. Multiply by `1.0` first.",
+      "`COUNT(*)` after a left join, which counts 1 for a row with no match.",
+    ],
+    interview: [
+      {
+        q: "`COUNT(*)`, `COUNT(1)` and `COUNT(col)`: what differs?",
+        a: "`COUNT(*)` and `COUNT(1)` both count rows. `COUNT(col)` skips NULLs. After a left join, count a column of the right table to get 0 for unmatched rows.",
+      },
+      {
+        q: "How do you find duplicate values in a column?",
+        a: "`GROUP BY` that column and keep `HAVING COUNT(*) > 1`. Normalise first if `Asha@x.com` and `asha@x.com` should be the same.",
+      },
+      {
+        q: "How do you get the top row of each group?",
+        a: "`ROW_NUMBER() OVER (PARTITION BY group ORDER BY value DESC)` and keep number 1. A plain `GROUP BY` with `MAX` gives the value but not the rest of its row.",
+      },
+      {
+        q: "Can `HAVING` be used without `GROUP BY`?",
+        a: "Yes: the whole table is one group, so the query returns one row or none, for example `SELECT COUNT(*) FROM orders HAVING COUNT(*) > 100`.",
+      },
+    ],
+    tryIt:
+      "In the second session, give team C only unknown scores and see which columns become 0 and which become NULL.",
+    sources: [
+      pg("functions-aggregate", "Aggregate functions"),
+      pg("queries-table-expressions", "GROUP BY and HAVING"),
+      lite("lang_aggfunc", "Aggregate functions"),
+      lite("quirks", "Quirks and caveats"),
+    ],
+  },
+];
+
+export const dbLessonFor = (n: number) => dbLessons.find((l) => l.n === n);

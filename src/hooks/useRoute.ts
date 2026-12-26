@@ -7,10 +7,10 @@ export type Route =
   | { track: TrackId; page: "practice" }
   | { track: TrackId; page: "chapter"; n: number }
   | { track: "dsa"; page: "play"; puzzle?: string }
-  | { track: "hld" | "lld"; page: "question"; slug: string; mock?: true };
+  | { track: "hld" | "lld" | "db"; page: "question"; slug: string; mock?: true };
 
 export function parseHash(hash: string): Route {
-  const track = (hash.match(/^#\/(hld|lld)(\/|$)/)?.[1] ?? "dsa") as TrackId;
+  const track = (hash.match(/^#\/(hld|lld|db)(\/|$)/)?.[1] ?? "dsa") as TrackId;
   const path = track === "dsa" ? hash.slice(1) : hash.slice(`#/${track}`.length);
   const ch = path.match(/^\/chapter\/(\d+)$/);
   if (ch) {
@@ -25,7 +25,8 @@ export function parseHash(hash: string): Route {
   const q = path.match(/^\/question\/([a-z0-9-]+)(\/mock)?$/);
   if (q && track !== "dsa") {
     const route = { track, page: "question", slug: q[1] } as const;
-    return q[2] ? { ...route, mock: true } : route;
+    // There are no mock interviews on database questions.
+    return q[2] && track !== "db" ? { ...route, mock: true } : route;
   }
   if (path === "/practice") return { track, page: "practice" };
   return { track, page: "roadmap" };
@@ -40,7 +41,7 @@ export function hrefFor(r: Route) {
   return r.track === "dsa" ? "#/" : base;
 }
 
-/** Hash routing: #/, #/practice, #/chapter/N, and the same under #/hld and #/lld plus their /question/<slug>(/mock). Survives reloads and is linkable. */
+/** Hash routing: #/, #/practice, #/chapter/N, and the same under #/hld, #/lld and #/db plus their /question/<slug>(/mock). Survives reloads and is linkable. */
 export function useRoute() {
   const [route, setRoute] = useState(() => parseHash(window.location.hash));
 

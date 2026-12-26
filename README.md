@@ -1,7 +1,7 @@
 # Algo Playback
 
-An interactive interview handbook for **data structures and algorithms**, **system design** and
-**low level design**.
+An interactive interview handbook for **data structures and algorithms**, **system design**,
+**low level design** and **databases**.
 Read a short lesson, step through the code line by line while the picture updates, then practise.
 
 It runs entirely in the browser. There is no backend, and your progress stays in `localStorage`.
@@ -23,7 +23,7 @@ npm run dev        # http://localhost:5173
 
 ## What's inside
 
-Switch between the three tracks with `DSA | HLD | LLD` in the header.
+Switch between the four tracks with `DSA | HLD | LLD | DB` in the header.
 
 |          | DSA                             | HLD (system design)                           | LLD (object design)                          |
 | -------- | ------------------------------- | --------------------------------------------- | -------------------------------------------- |
@@ -31,6 +31,9 @@ Switch between the three tracks with `DSA | HLD | LLD` in the header.
 | Sessions | 2 per chapter, stepping code    | 2 per chapter, tracing a request              | 2 per chapter, objects calling each other    |
 | Practice | 118 LeetCode problems           | 48 design questions with worked solutions     | 20 design questions with class diagrams      |
 | Picture  | arrays, grids, trees, graphs, … | system diagrams and Mermaid architecture maps | object diagrams and Mermaid class diagrams   |
+
+**DB** (databases) is being written: 3 of 12 chapters are open (filtering, joins, grouping), each with
+interactive SQL, interview questions and two worked query problems.
 
 Every track has a roadmap, progress tracking and streaks.
 
@@ -69,13 +72,14 @@ src/
 ├── content/      DSA chapters, lessons and problems
 ├── hld/          system design chapters, scenarios, questions and solutions
 ├── lld/          object design chapters, sessions and questions
+├── db/           database chapters, SQL sessions and problems
 ├── tracks/       what differs between the tracks
 ├── components/   code pane, visualisations, inputs, playback controls
 ├── pages/        roadmap, practice, chapter and question pages
 └── hooks/        playback, progress and hash routing
 ```
 
-Routes are hash based: `#/`, `#/practice` and `#/chapter/N`, the same under `#/hld` and `#/lld`,
+Routes are hash based: `#/`, `#/practice` and `#/chapter/N`, the same under `#/hld`, `#/lld` and `#/db`,
 plus their `/question/<slug>`.
 
 ## Development

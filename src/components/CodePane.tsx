@@ -26,7 +26,6 @@ const KEYWORDS = new Set([
   "continue",
   "break",
   "is",
-  "not",
   "lambda",
   "class",
   "raise",
@@ -37,6 +36,10 @@ const KEYWORDS = new Set([
   "import",
   "with",
   "as",
+  // SQL, written in capitals so none of it clashes with Python names.
+  ..."SELECT FROM WHERE GROUP BY HAVING ORDER LIMIT JOIN LEFT ON AS AND OR NOT NULL IS DESC ASC DISTINCT CASE WHEN THEN ELSE END".split(
+    " ",
+  ),
 ]);
 const BUILTINS = new Set([
   "len",
@@ -53,8 +56,15 @@ const BUILTINS = new Set([
   "deque",
   "reversed",
   "enumerate",
+  "COUNT",
+  "SUM",
+  "AVG",
+  "MIN",
+  "MAX",
+  "ROUND",
+  "lower",
 ]);
-const TOKEN = /(#.*$)|("[^"]*"|'[^']*')|(\b\d+\b)|([A-Za-z_]\w*)|(\s+)|(.)/g;
+const TOKEN = /(#.*$|--.*$)|("[^"]*"|'[^']*')|(\b\d+\b)|([A-Za-z_]\w*)|(\s+)|(.)/g;
 
 const show = (v: Scalar) =>
   v === null ? "None" : typeof v === "number" && !Number.isFinite(v) ? "∞" : String(v);

@@ -19,6 +19,24 @@ export function Rich({ text }: { text: string }) {
   return <>{parts}</>;
 }
 
+/** Questions whose answers stay folded away until asked for. */
+function Answers({ items }: { items: { q: string; a: string }[] }) {
+  return (
+    <>
+      {items.map((x) => (
+        <details key={x.q} className="qa">
+          <summary>
+            <Rich text={x.q} />
+          </summary>
+          <p>
+            <Rich text={x.a} />
+          </p>
+        </details>
+      ))}
+    </>
+  );
+}
+
 function Depth({ depth: { how, example, compare, interview } }: { depth: LessonDepth }) {
   return (
     <>
@@ -71,16 +89,7 @@ function Depth({ depth: { how, example, compare, interview } }: { depth: LessonD
       </section>
       <section>
         <h3>In the interview</h3>
-        {interview.map((x) => (
-          <details key={x.q} className="qa">
-            <summary>
-              <Rich text={x.q} />
-            </summary>
-            <p>
-              <Rich text={x.a} />
-            </p>
-          </details>
-        ))}
+        <Answers items={interview} />
       </section>
     </>
   );
@@ -122,6 +131,13 @@ export function LessonView({
       ))}
 
       {lesson.deepDive && <Depth depth={lesson.deepDive} />}
+
+      {lesson.interview && (
+        <section>
+          <h3>Interview questions</h3>
+          <Answers items={lesson.interview} />
+        </section>
+      )}
 
       <div className="lesson-grid">
         <section>

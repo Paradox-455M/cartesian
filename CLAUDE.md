@@ -2,7 +2,7 @@
 
 This file provides guidance to Claude Code (claude.ai/code) when working with code in this repository.
 
-"Algo Playback": a client-only React + TypeScript + Vite handbook with three tracks: DSA (22 chapters, LeetCode practice), HLD / system design (20 chapters, all written) and LLD / object design (10 chapters, all written). HLD and LLD have on-site questions with worked solutions. Each open chapter has a lesson, two playback sessions and practice tracking. No backend.
+"Algo Playback": a client-only React + TypeScript + Vite handbook with four tracks, the fourth being DB (databases, 3 of 12 chapters): DSA (22 chapters, LeetCode practice), HLD / system design (20 chapters, all written) and LLD / object design (10 chapters, all written). HLD and LLD have on-site questions with worked solutions. Each open chapter has a lesson, two playback sessions and practice tracking. No backend.
 
 ## Commands
 
@@ -45,7 +45,7 @@ This directory is its own git repository. Do not stage, commit or clean unless a
 - `content/problems.ts`: LeetCode problems per chapter; an algorithm's `leetcode` slug must be in its chapter's list
 - `engine/registry.ts`: every algorithm
 
-Routing is hash-based with no router library: `#/`, `#/practice`, `#/chapter/N`, the same under `#/hld`, `#/lld` likewise, plus `/question/<slug>` under both. Progress is in localStorage (`hooks/useProgress.ts`, versioned key) and shared by both tracks: DSA keys are the LeetCode slug, HLD keys are `hld:<slug>`, LLD keys `lld:<slug>`. Streaks and "Reset progress" cover all tracks. Review history is a second key (`hooks/useReviews.ts`); both go through `hooks/store.ts`.
+Routing is hash-based with no router library: `#/`, `#/practice`, `#/chapter/N`, the same under `#/hld`, `#/lld` and `#/db` likewise, plus `/question/<slug>` under both. Progress is in localStorage (`hooks/useProgress.ts`, versioned key) and shared by both tracks: DSA keys are the LeetCode slug, HLD keys are `hld:<slug>`, LLD keys `lld:<slug>`. Streaks and "Reset progress" cover all tracks. Review history is a second key (`hooks/useReviews.ts`); both go through `hooks/store.ts`.
 
 ## HLD track (`src/hld/`)
 
@@ -60,6 +60,10 @@ All 20 chapters are open. A new one needs `algorithmIds` in `chapters.ts`, a les
 ## Play (`src/play/`, `#/play`)
 
 XP rules are in `hooks/useGame.ts` (awards keyed so nothing pays twice). A mock interview is the question page at `/question/<slug>/mock`. A spot-the-bug puzzle (`play/bugs.ts`) replaces one line of a DSA `source` and states what `call` returns before and after; `play.test.ts` runs both with `python3`. Changing an algorithm's source can move those line numbers.
+
+## DB track (`src/db/`)
+
+A SQL session (`sessions/sql.ts`) shows real SQL and adds `tables(input)`, the data the query runs on. `db.test.ts` loads those rows into SQLite and requires the query to return exactly the trace's final "Result" table, so queries need a deterministic `ORDER BY`. Steps follow logical clause order. Frames draw `tables`. Problems state their `result`, which the same test checks. Claims that differ between databases are listed in `docs/db-review.md`. An open chapter needs a lesson with four `interview` questions, two sessions, two problems and a higher `OPEN.db`.
 
 ## LLD track (`src/lld/`)
 

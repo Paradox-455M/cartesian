@@ -6,7 +6,7 @@ import { clearStartTime, ScoreForm, Timer, useStartTime } from "./Interview";
 import { Rich } from "./LessonView";
 import { DifficultyTag } from "./ProblemList";
 
-type QuestionTrack = "hld" | "lld";
+type QuestionTrack = "hld" | "lld" | "db";
 
 export function MissingQuestion({ track }: { track: QuestionTrack }) {
   return (
@@ -33,6 +33,8 @@ interface Props {
   onToggle(key: string): void;
   /** A mock interview: a clock runs and the answer stays hidden until it is finished. */
   mock?: boolean;
+  /** Material to read before answering, shown under the prompt. */
+  intro?: ReactNode;
 }
 
 /** A design question: the prompt, then its worked answer behind reveal buttons. */
@@ -44,6 +46,7 @@ export function QuestionShell({
   solved,
   onToggle,
   mock = false,
+  intro,
 }: Props) {
   const [shown, setShown] = useState<string[]>([]);
   const key = `${track}:${q.slug}`;
@@ -90,6 +93,7 @@ export function QuestionShell({
               : "Compare your answer with the one below, then score yourself at the bottom."}
         </p>
       </article>
+      {intro}
 
       {hidden ? (
         <div className="interview-bar">

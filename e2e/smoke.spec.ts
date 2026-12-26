@@ -180,3 +180,25 @@ test("works with the network off after one visit", async ({ page, context }) => 
     await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
   }
 });
+
+test("the database track plays a query and shows a worked problem", async ({ page }) => {
+  await page.goto("/#/db/chapter/1");
+  await expect(page.getByRole("heading", { name: "Interview questions" })).toBeVisible();
+  await expect(page.getByRole("cell", { name: "lamp" }).first()).toBeVisible();
+
+  await page.goto("/#/db/question/overdue-invoices");
+  await expect(page.getByRole("cell", { name: "Acme" }).first()).toBeVisible();
+  await page.getByRole("button", { name: /Reveal solution/ }).click();
+  await expect(page.getByText("WHERE paid_date IS NULL")).toBeVisible();
+});
+
+test("the database pages fit a phone screen", async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  for (const path of ["/#/db", "/#/db/chapter/2", "/#/db/question/signup-conversion"]) {
+    await page.goto(path);
+    await expect(page.getByRole("heading", { level: 1 }).first()).toBeVisible();
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(
+      390,
+    );
+  }
+});

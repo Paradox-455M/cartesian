@@ -2372,3 +2372,53 @@ a {
   align-items: center;
   min-width: 36px;
 }
+
+/* Database tables */
+.tables {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  gap: 16px;
+  width: 100%;
+}
+.tables figure {
+  margin: 0;
+  max-width: 100%;
+  overflow-x: auto;
+}
+.tables figcaption {
+  margin-bottom: 4px;
+  font: 600 12px var(--mono);
+  color: var(--muted);
+}
+.data-table {
+  border-collapse: collapse;
+  font: 13px var(--mono);
+}
+.data-table th,
+.data-table td {
+  padding: 4px 10px;
+  border: 1px solid var(--line);
+  text-align: left;
+  white-space: nowrap;
+}
+.data-table th {
+  background: var(--panel);
+}
+.data-table tr.is-found td {
+  background: var(--settled);
+}
+.data-table tr.is-active td {
+  border-color: var(--accent);
+  box-shadow: inset 0 0 0 1px var(--accent);
+}
+.data-table tr.is-dim td {
+  opacity: 0.4;
+}
+.data-table .null {
+  font-style: italic;
+  color: var(--muted);
+}
+.data-table .empty {
+  color: var(--muted);
+}

@@ -117,6 +117,16 @@ export interface AuxList {
   front?: "start" | "end";
 }
 
+/** A database table as drawn: rows can be highlighted (active), kept (found) or dropped (dim). */
+export interface TableView {
+  name: string;
+  columns: string[];
+  rows: Cell[][];
+  active?: number[];
+  found?: number[];
+  dim?: number[];
+}
+
 /** One recorded execution step: which line ran, and the state after it ran. */
 export interface Frame {
   line: number;
@@ -129,6 +139,7 @@ export interface Frame {
   stacks?: StacksState;
   graph?: GraphState;
   arch?: ArchState;
+  tables?: TableView[];
   aux?: AuxList[];
 }
 

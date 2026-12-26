@@ -11,6 +11,7 @@ import { GraphView } from "./GraphView";
 import { InputEditor } from "./InputEditor";
 import { PredictBar } from "./PredictBar";
 import { Scrubber } from "./Scrubber";
+import { TablesView } from "./TablesView";
 import { GridView, ListView, StacksView, TreeView } from "./views";
 
 type Input = Record<string, unknown>;
@@ -157,6 +158,7 @@ export function Session({ algo, problemFor, keysEnabled }: Props) {
               />
             )}
             {frame?.stacks && frame.stacks.discs && <StacksView state={frame.stacks} />}
+            {frame?.tables && <TablesView tables={frame.tables} />}
             {frame?.tree && <TreeView state={frame.tree} />}
             {frame?.grid && <GridView state={frame.grid} />}
             {frame?.list && <ListView state={frame.list} />}
@@ -165,21 +167,24 @@ export function Session({ algo, problemFor, keysEnabled }: Props) {
           </div>
 
           <div className="inspector">
-            <div>
-              <h4>Variables</h4>
-              {vars.length ? (
-                <dl className="vars">
-                  {vars.map(([k, v]) => (
-                    <div key={k} className={prev && prev.vars[k] !== v ? "changed" : undefined}>
-                      <dt>{k}</dt>
-                      <dd>{showScalar(v)}</dd>
-                    </div>
-                  ))}
-                </dl>
-              ) : (
-                <p className="muted">Nothing assigned yet.</p>
-              )}
-            </div>
+            {/* SQL has no variables; its state is the tables. */}
+            {!frame?.tables && (
+              <div>
+                <h4>Variables</h4>
+                {vars.length ? (
+                  <dl className="vars">
+                    {vars.map(([k, v]) => (
+                      <div key={k} className={prev && prev.vars[k] !== v ? "changed" : undefined}>
+                        <dt>{k}</dt>
+                        <dd>{showScalar(v)}</dd>
+                      </div>
+                    ))}
+                  </dl>
+                ) : (
+                  <p className="muted">Nothing assigned yet.</p>
+                )}
+              </div>
+            )}
             {frame?.aux?.map((list) => (
               <div key={list.label}>
                 <h4>{list.label}</h4>

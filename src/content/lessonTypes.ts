@@ -15,6 +15,8 @@ export interface Lesson {
   costs: { op: string; cost: string; note?: string }[];
   pitfalls: string[];
   deepDive?: LessonDepth;
+  /** Short concept questions with hidden answers. */
+  interview?: { q: string; a: string }[];
   /** Prompt for what to watch for in this chapter's interactive session. */
   tryIt: string;
   sources: { title: string; url: string }[];

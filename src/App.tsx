@@ -17,6 +17,9 @@ const loadChapterPage = () => import("./pages/ChapterPage").then((m) => m.Chapte
 const LldQuestionPage = lazy(() =>
   import("./pages/LldQuestionPage").then((m) => ({ default: m.LldQuestionPage })),
 );
+const DbQuestionPage = lazy(() =>
+  import("./pages/DbQuestionPage").then((m) => ({ default: m.DbQuestionPage })),
+);
 const PlayPage = lazy(() => import("./pages/PlayPage").then((m) => ({ default: m.PlayPage })));
 /** Carries the HLD questions, so it is downloaded with that track rather than up front. */
 const QuestionPage = lazy(() =>
@@ -202,7 +205,14 @@ export default function App() {
                 />
               )}
               {route.page === "question" &&
-                (route.track === "lld" ? (
+                (route.track === "db" ? (
+                  <DbQuestionPage
+                    key={route.slug}
+                    slug={route.slug}
+                    solved={solved}
+                    onToggle={toggle}
+                  />
+                ) : route.track === "lld" ? (
                   <LldQuestionPage
                     key={route.slug}
                     mock={route.mock}

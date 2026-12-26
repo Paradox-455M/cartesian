@@ -6,6 +6,7 @@ const loaders: Record<TrackId, () => Promise<Track>> = {
   dsa: () => import("./dsa").then((m) => m.dsa),
   hld: () => import("./hld").then((m) => m.hld),
   lld: () => import("./lld").then((m) => m.lld),
+  db: () => import("./db").then((m) => m.db),
 };
 
 export const preloadTrack = (id: TrackId) => void loaders[id]().catch(() => {});
