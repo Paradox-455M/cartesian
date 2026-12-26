@@ -1,6 +1,5 @@
 import { useEffect, useRef, useState } from "react";
-import { mermaidLiveUrl, toMermaid } from "../hld/mermaid";
-import type { HldSolution } from "../hld/types";
+import { mermaidLiveUrl } from "../hld/mermaid";
 
 const darkQuery = () => window.matchMedia("(prefers-color-scheme: dark)");
 let renders = 0;
@@ -30,13 +29,20 @@ async function draw(source: string) {
   return (await mermaid.render(`mermaid-${++renders}`, source)).svg;
 }
 
-export function MermaidView({ solution, title }: { solution: HldSolution; title: string }) {
+interface Props {
+  /** Mermaid source; this is also what Copy and "Open in Mermaid" hand out. */
+  source: string;
+  /** Source with colours for a dark page, when the diagram sets its own. */
+  darkSource?: string;
+  label: string;
+}
+
+export function MermaidView({ source, darkSource = source, label }: Props) {
   const box = useRef<HTMLDivElement>(null);
   const [dark, setDark] = useState(() => darkQuery().matches);
   const [state, setState] = useState<"loading" | "ready" | "failed">("loading");
   const [zoom, setZoom] = useState(1);
   const [copied, setCopied] = useState(false);
-  const source = toMermaid(solution);
 
   useEffect(() => {
     const query = darkQuery();
@@ -66,7 +72,7 @@ export function MermaidView({ solution, title }: { solution: HldSolution; title:
 
   useEffect(() => {
     let cancelled = false;
-    draw(toMermaid(solution, dark)).then(
+    draw(dark ? darkSource : source).then(
       (svg) => {
         if (cancelled || !box.current) return;
         box.current.innerHTML = svg;
@@ -79,7 +85,7 @@ export function MermaidView({ solution, title }: { solution: HldSolution; title:
     return () => {
       cancelled = true;
     };
-  }, [solution, dark]);
+  }, [source, darkSource, dark]);
 
   const scale = (factor: number) => {
     setZoom(factor);
@@ -136,7 +142,7 @@ export function MermaidView({ solution, title }: { solution: HldSolution; title:
         ref={box}
         className="diagram-canvas"
         role="img"
-        aria-label={`Architecture diagram: ${title}`}
+        aria-label={label}
         hidden={state === "failed"}
       />
     </figure>

@@ -2,7 +2,9 @@ import type { Chapter } from "../content/chapters";
 import type { Difficulty } from "../content/problems";
 import type { Algorithm } from "../engine/types";
 
-export type TrackId = "dsa" | "hld";
+export type TrackId = "dsa" | "hld" | "lld";
+
+export const TRACK_IDS: TrackId[] = ["dsa", "hld", "lld"];
 
 /** Something to practise and tick off: a LeetCode problem or a design question. */
 export interface PracticeItem {

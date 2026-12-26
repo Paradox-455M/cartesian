@@ -2,7 +2,7 @@
 
 This file provides guidance to Claude Code (claude.ai/code) when working with code in this repository.
 
-"Algo Playback": a client-only React + TypeScript + Vite handbook with two tracks, DSA (22 chapters, LeetCode practice) and HLD / system design (20 chapters, all written, on-site questions with worked solutions). Each open chapter has a lesson, two playback sessions and practice tracking. No backend.
+"Algo Playback": a client-only React + TypeScript + Vite handbook with three tracks: DSA (22 chapters, LeetCode practice), HLD / system design (20 chapters, all written) and LLD / object design (10 chapters, 1–3 written). HLD and LLD have on-site questions with worked solutions. Each open chapter has a lesson, two playback sessions and practice tracking. No backend.
 
 ## Commands
 
@@ -43,7 +43,7 @@ This directory is its own git repository. Do not stage, commit or clean unless a
 - `content/problems.ts`: LeetCode problems per chapter; an algorithm's `leetcode` slug must be in its chapter's list
 - `engine/registry.ts`: every algorithm
 
-Routing is hash-based with no router library: `#/`, `#/practice`, `#/chapter/N`, the same under `#/hld`, plus `#/hld/question/<slug>`. Progress is in localStorage (`hooks/useProgress.ts`, versioned key) and shared by both tracks: DSA keys are the LeetCode slug, HLD keys are `hld:<slug>`. Streaks and "Reset progress" cover both.
+Routing is hash-based with no router library: `#/`, `#/practice`, `#/chapter/N`, the same under `#/hld`, `#/lld` likewise, plus `/question/<slug>` under both. Progress is in localStorage (`hooks/useProgress.ts`, versioned key) and shared by both tracks: DSA keys are the LeetCode slug, HLD keys are `hld:<slug>`, LLD keys `lld:<slug>`. Streaks and "Reset progress" cover all tracks.
 
 ## HLD track (`src/hld/`)
 
@@ -54,6 +54,10 @@ All 20 chapters are open. A new one needs `algorithmIds` in `chapters.ts`, a les
 **Question diagrams.** Every question has a brief solution (`src/hld/solutions*.ts`, keyed by slug; only `QuestionPage` imports them): overview, grouped diagram and request flow. `hld/mermaid.ts` turns it into Mermaid, and `MermaidView` imports `mermaid` dynamically. Keep it dynamic, since it is far larger than the rest of the app. Node ids must be letters only and not Mermaid keywords (`graph`, `end`, `class`…), which fail only at render time.
 
 **HLD depth.** Longer lesson material is `Lesson.deepDive` (`hld/lessonDepth*.ts`); question deep dives are in `hld/deepDives*.ts`. All 20 chapters have both, enforced by `hld.test.ts`. What was checked against which source is in `docs/hld-review.md`.
+
+## LLD track (`src/lld/`)
+
+Aimed at interview prep. Sessions show real Python (unlike HLD pseudocode) and use `scene()` (`sessions/scene.ts`) over `engine/recorder.ts`; boxes are objects, and status `absent` draws one that does not exist yet. A session needs a driver in `lld/python_check.py`: `lld.test.ts` runs the Python on many inputs and requires its output to equal the trace's final "Output" list. Question `code` must end in asserts, which the same test runs. An open chapter needs a lesson, two sessions, two questions and a higher `OPEN.lld` in `tracks/counts.ts`.
 
 ## Adding a DSA algorithm
 

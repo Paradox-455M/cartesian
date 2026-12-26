@@ -1,26 +1,4 @@
-import type { Frame, Scalar } from "../../engine/types";
-
-/**
- * Collects frames for a scenario. Lines are addressed by a snippet of their text,
- * so editing the pseudocode cannot silently shift the highlight.
- */
-export function recorder(source: string) {
-  const lines = source.split("\n");
-  const frames: Frame[] = [];
-  const snap = (
-    snippet: string,
-    vars: Record<string, Scalar>,
-    note: string,
-    extra: Partial<Omit<Frame, "line" | "vars" | "note">> = {},
-  ) => {
-    const matches = lines.flatMap((l, i) => (l.includes(snippet) ? [i] : []));
-    if (matches.length !== 1)
-      throw new Error(`"${snippet}" matches ${matches.length} pseudocode lines, expected 1`);
-    const [i] = matches;
-    frames.push({ line: i + 1, vars: { ...vars }, note, ...extra });
-  };
-  return { frames, snap };
-}
+export { recorder } from "../../engine/recorder";
 
 /** 1234567 → "1.23M". */
 export function compact(n: number) {

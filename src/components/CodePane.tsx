@@ -21,6 +21,15 @@ const KEYWORDS = new Set([
   "is",
   "not",
   "lambda",
+  "class",
+  "raise",
+  "pass",
+  "try",
+  "except",
+  "from",
+  "import",
+  "with",
+  "as",
 ]);
 const BUILTINS = new Set([
   "len",

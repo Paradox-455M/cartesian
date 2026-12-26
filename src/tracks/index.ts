@@ -5,6 +5,7 @@ import type { Track, TrackId } from "./types";
 const loaders: Record<TrackId, () => Promise<Track>> = {
   dsa: () => import("./dsa").then((m) => m.dsa),
   hld: () => import("./hld").then((m) => m.hld),
+  lld: () => import("./lld").then((m) => m.lld),
 };
 
 /** `track` is undefined until the requested track has arrived. */

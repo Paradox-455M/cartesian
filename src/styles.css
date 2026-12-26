@@ -954,6 +954,10 @@ kbd {
 .costs td:last-child {
   white-space: nowrap;
 }
+/* Question tables hold sentences, which have to wrap on a phone. */
+.reveal .costs td:last-child {
+  white-space: normal;
+}
 .pitfalls li::marker {
   content: "⚠  ";
   color: var(--hot);
@@ -1962,6 +1966,12 @@ a {
   fill: var(--settled);
   stroke: var(--hot);
   stroke-dasharray: 1 1;
+}
+.arch-node.is-absent {
+  opacity: 0.35;
+}
+.arch-node.is-absent rect {
+  stroke-dasharray: 1.4 1;
 }
 .arch-node.is-down .arch-label {
   fill: var(--muted);

@@ -9,9 +9,12 @@ import { RoadmapPage } from "./pages/RoadmapPage";
 import { useTrack } from "./tracks";
 import { lessonLoaders } from "./tracks/lessons";
 import { OPEN } from "./tracks/counts";
-import { uniqueItems, type TrackId } from "./tracks/types";
+import { TRACK_IDS, uniqueItems } from "./tracks/types";
 
 const loadChapterPage = () => import("./pages/ChapterPage").then((m) => m.ChapterPage);
+const LldQuestionPage = lazy(() =>
+  import("./pages/LldQuestionPage").then((m) => ({ default: m.LldQuestionPage })),
+);
 /** Carries the HLD questions, so it is downloaded with that track rather than up front. */
 const QuestionPage = lazy(() =>
   import("./pages/QuestionPage").then((m) => ({ default: m.QuestionPage })),
@@ -44,7 +47,7 @@ export default function App() {
     route.page === "chapter"
       ? track?.chapters[route.n - 1]?.title
       : route.page === "question"
-        ? track?.items.find((p) => p.key === `hld:${route.slug}`)?.title
+        ? track?.items.find((p) => p.key === `${id}:${route.slug}`)?.title
         : route.page === "practice"
           ? `${id.toUpperCase()} practice`
           : `${id.toUpperCase()} roadmap`;
@@ -73,13 +76,13 @@ export default function App() {
           <span>
             <span className="brand-name">Algo Playback</span>
             <span className="muted brand-sub">
-              An interactive handbook of algorithms and system design
+              An interactive handbook of algorithms and software design
             </span>
           </span>
         </a>
         <nav className="main-nav" aria-label="Main">
           <span className="track-switch" role="group" aria-label="Track">
-            {(["dsa", "hld"] as TrackId[]).map((t) => (
+            {TRACK_IDS.map((t) => (
               <a
                 key={t}
                 href={hrefFor({ track: t, page: "roadmap" })}
@@ -173,14 +176,22 @@ export default function App() {
                   keysEnabled={!tocOpen}
                 />
               )}
-              {route.page === "question" && (
-                <QuestionPage
-                  key={route.slug}
-                  slug={route.slug}
-                  solved={solved}
-                  onToggle={toggle}
-                />
-              )}
+              {route.page === "question" &&
+                (route.track === "lld" ? (
+                  <LldQuestionPage
+                    key={route.slug}
+                    slug={route.slug}
+                    solved={solved}
+                    onToggle={toggle}
+                  />
+                ) : (
+                  <QuestionPage
+                    key={route.slug}
+                    slug={route.slug}
+                    solved={solved}
+                    onToggle={toggle}
+                  />
+                ))}
             </Suspense>
           </ErrorBoundary>
 

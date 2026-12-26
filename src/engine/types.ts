@@ -98,7 +98,8 @@ export interface ArchInput {
   links: [string, string][];
 }
 
-export type NodeStatus = "active" | "hit" | "miss" | "down";
+/** `absent`: the object has not been created yet. */
+export type NodeStatus = "active" | "hit" | "miss" | "down" | "absent";
 
 export interface ArchState {
   status?: Record<string, NodeStatus>;

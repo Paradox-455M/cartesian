@@ -400,7 +400,8 @@ describe("content", () => {
   });
 
   it("has route limits that match the chapter data", () => {
-    expect(OPEN).toEqual({ dsa: dsa.chapters.length, hld: hld.chapters.length });
+    expect(OPEN.dsa).toBe(dsa.chapters.length);
+    expect(OPEN.hld).toBe(hld.chapters.length);
   });
 
   it("has brief solutions whose diagrams only connect boxes that exist", () => {

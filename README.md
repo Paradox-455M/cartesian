@@ -1,6 +1,7 @@
 # Algo Playback
 
-An interactive interview handbook for **data structures and algorithms** and **system design**.
+An interactive interview handbook for **data structures and algorithms**, **system design** and
+**low level design**.
 Read a short lesson, step through the code line by line while the picture updates, then practise.
 
 It runs entirely in the browser. There is no backend, and your progress stays in `localStorage`.
@@ -22,16 +23,16 @@ npm run dev        # http://localhost:5173
 
 ## What's inside
 
-Switch between the two tracks with `DSA | HLD` in the header.
+Switch between the three tracks with `DSA | HLD | LLD` in the header.
 
-|          | DSA                             | HLD (system design)                          |
-| -------- | ------------------------------- | -------------------------------------------- |
-| Chapters | 22                              | 20, Estimation through Observability         |
-| Sessions | 2 per chapter, stepping code    | 2 per chapter, tracing a request             |
-| Practice | 118 LeetCode problems           | 48 design questions with worked solutions    |
-| Picture  | arrays, grids, trees, graphs, … | system diagrams and Mermaid architecture maps |
+|          | DSA                             | HLD (system design)                           | LLD (object design)                          |
+| -------- | ------------------------------- | --------------------------------------------- | -------------------------------------------- |
+| Chapters | 22                              | 20, Estimation through Observability          | 3 open of 10, more coming                    |
+| Sessions | 2 per chapter, stepping code    | 2 per chapter, tracing a request              | 2 per chapter, objects calling each other    |
+| Practice | 118 LeetCode problems           | 48 design questions with worked solutions     | 6 design questions with class diagrams       |
+| Picture  | arrays, grids, trees, graphs, … | system diagrams and Mermaid architecture maps | object diagrams and Mermaid class diagrams   |
 
-Both tracks have a roadmap, progress tracking and streaks.
+Every track has a roadmap, progress tracking and streaks.
 
 ## Using a session
 
@@ -55,14 +56,15 @@ src/
 ├── engine/       frame types, algorithms and their registry (DSA)
 ├── content/      DSA chapters, lessons and problems
 ├── hld/          system design chapters, scenarios, questions and solutions
-├── tracks/       what differs between DSA and HLD
+├── lld/          object design chapters, sessions and questions
+├── tracks/       what differs between the tracks
 ├── components/   code pane, visualisations, inputs, playback controls
 ├── pages/        roadmap, practice, chapter and question pages
 └── hooks/        playback, progress and hash routing
 ```
 
-Routes are hash based: `#/`, `#/practice` and `#/chapter/N`, the same under `#/hld`,
-plus `#/hld/question/<slug>`.
+Routes are hash based: `#/`, `#/practice` and `#/chapter/N`, the same under `#/hld` and `#/lld`,
+plus their `/question/<slug>`.
 
 ## Development
 

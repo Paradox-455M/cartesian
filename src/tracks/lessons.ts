@@ -7,4 +7,5 @@ export type LessonFor = (n: number) => Lesson | undefined;
 export const lessonLoaders: Record<TrackId, () => Promise<LessonFor>> = {
   dsa: () => import("../content/lessons").then((m) => m.lessonFor),
   hld: () => import("../hld/lessons").then((m) => m.hldLessonFor),
+  lld: () => import("../lld/lessons").then((m) => m.lldLessonFor),
 };
