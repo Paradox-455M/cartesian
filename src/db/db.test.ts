@@ -20,8 +20,8 @@ function random(f: Field): unknown {
     return Array.from({ length: rand(f.maxLen + 1) }, () =>
       f.gaps && rand(4) === 0 ? null : f.min + rand(f.max - f.min + 1),
     );
+  if (f.kind === "number") return f.min + rand(f.max - f.min + 1);
   if (f.kind === "choice") return f.options[rand(f.options.length)].value;
-  if (f.kind !== "text") throw new Error(`no random ${f.kind}`);
   const letters = [..."ABCDMP?abc"].filter((c) => f.allowed.test(c));
   return Array.from({ length: rand(f.maxLen + 1) }, () => letters[rand(letters.length)]).join("");
 }
@@ -31,7 +31,13 @@ const cases = sessions.flatMap((s) => {
   const empty = Object.fromEntries(
     s.fields.map((f) => [
       f.key,
-      f.kind === "numbers" ? [] : f.kind === "choice" ? f.options[0].value : "",
+      f.kind === "numbers"
+        ? []
+        : f.kind === "choice"
+          ? f.options[0].value
+          : f.kind === "number"
+            ? f.min
+            : "",
     ]),
   );
   const inputs = [

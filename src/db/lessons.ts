@@ -692,6 +692,236 @@ export const dbLessons: Lesson[] = [
       lite("optoverview", "Query optimizer overview"),
     ],
   },
+  {
+    n: 10,
+    intro:
+      "A **transaction** makes several changes succeed or fail together. The hard part is not the all-or-nothing: it is deciding what two transactions running at once may see of each other.",
+    sections: [
+      {
+        heading: "ACID",
+        body: ["Four promises, each about a different danger."],
+        bullets: [
+          "**Atomicity**: all of it happens, or none.",
+          "**Consistency**: declared constraints hold before and after.",
+          "**Isolation**: concurrent transactions do not trip over each other, to the degree you choose.",
+          "**Durability**: what was committed survives a crash.",
+        ],
+      },
+      {
+        heading: "Anomalies",
+        body: ["Isolation levels are named by which of these they allow."],
+        bullets: [
+          "**Dirty read**: seeing uncommitted data.",
+          "**Non-repeatable read**: a row changes between two reads.",
+          "**Phantom**: new rows appear in a repeated query.",
+          "**Lost update**: two read-modify-writes, one vanishes.",
+          "**Write skew**: each checks a rule, writes a different row, and together they break it.",
+        ],
+      },
+      {
+        heading: "What the defaults actually are",
+        body: [
+          "PostgreSQL defaults to **read committed**: each statement sees what had committed when it began. Its repeatable read is snapshot isolation, and its read uncommitted behaves like read committed.",
+          "MySQL's InnoDB defaults to **repeatable read**: plain reads use one snapshot, but updates and locking reads act on the latest rows. The same level name does not mean the same behaviour.",
+        ],
+      },
+      {
+        heading: "Ways to stop a lost update",
+        body: ["In order of preference."],
+        bullets: [
+          "Do it in one statement: `SET balance = balance - 30 WHERE balance >= 30`.",
+          "Lock the row first: `SELECT ... FOR UPDATE`.",
+          "Check a version: `UPDATE ... WHERE id = ? AND version = ?`, and retry on 0 rows.",
+          "Use serializable and retry on a serialization failure.",
+        ],
+      },
+    ],
+    costs: [
+      { op: "read uncommitted", cost: "dirty reads allowed" },
+      { op: "read committed", cost: "no dirty reads" },
+      { op: "repeatable read", cost: "stable rows" },
+      { op: "serializable", cost: "as if one at a time" },
+      { op: "`FOR UPDATE`", cost: "lock rows read" },
+    ],
+    pitfalls: [
+      "Reading a value into the application, then writing it back.",
+      "Using serializable without a retry loop.",
+      "Calling a payment service inside an open transaction.",
+      'Assuming two databases mean the same thing by "repeatable read".',
+    ],
+    interview: [
+      {
+        q: "Does a transaction at the default level prevent lost updates?",
+        a: "Not for read-then-write. Under PostgreSQL's read committed, or InnoDB's repeatable read with a plain `SELECT`, both can read 100 and both write 70. Use an atomic update, a lock or a version check.",
+      },
+      {
+        q: "Optimistic or pessimistic locking?",
+        a: "Optimistic (a version check) costs nothing when conflicts are rare, and retries when they happen. Pessimistic (`FOR UPDATE`) makes others wait, which suits rows that are often contested.",
+      },
+      {
+        q: "What does serializable cost?",
+        a: "The database must detect dangerous patterns, and aborts some transactions. You pay in retries, more so with long transactions and busy rows.",
+      },
+      {
+        q: "Why keep transactions short?",
+        a: "Locks are held until the end, and old row versions cannot be cleaned up while a transaction might still need them.",
+      },
+    ],
+    tryIt: "In the first session, find a turn order where the plain write gives the right answer.",
+    sources: [
+      pg("transaction-iso", "Transaction isolation"),
+      {
+        title: "MySQL manual: InnoDB isolation levels",
+        url: "https://dev.mysql.com/doc/refman/8.4/en/innodb-transaction-isolation-levels.html",
+      },
+      lite("transactional", "SQLite is transactional"),
+    ],
+  },
+  {
+    n: 11,
+    intro:
+      "Writers must queue for the same row. **Multi-version concurrency control** lets readers skip that queue by keeping old versions, and a **deadlock** is what happens when the queue bites its own tail.",
+    sections: [
+      {
+        heading: "MVCC",
+        body: [
+          "An update writes a new version rather than changing the old one. Each transaction has a snapshot that decides which version it sees, so readers do not block writers and writers do not block readers. Writers of the **same row** still wait for each other.",
+        ],
+      },
+      {
+        heading: "Old versions cost space",
+        body: [
+          "PostgreSQL keeps old versions in the table until `VACUUM` removes them; InnoDB keeps them in undo logs. Either way, one transaction left open for hours stops the clean-up.",
+        ],
+      },
+      {
+        heading: "Deadlocks",
+        body: [
+          "A holds row 1 and wants row 2; B holds row 2 and wants row 1. Neither can move. PostgreSQL checks for a cycle after a transaction has waited `deadlock_timeout` (one second by default) and aborts one; InnoDB tries to roll back the smaller one.",
+        ],
+      },
+      {
+        heading: "Avoiding them",
+        body: ["They cannot be ruled out entirely, so retry, and make them rare."],
+        bullets: [
+          "Lock rows in the same order everywhere, such as by id.",
+          "Take all the locks in one statement where you can.",
+          "Keep transactions short.",
+          "Index the columns you update by, so fewer rows are locked (this matters most in InnoDB).",
+        ],
+      },
+    ],
+    costs: [
+      { op: "shared lock", cost: "many readers" },
+      { op: "exclusive lock", cost: "one writer" },
+      { op: "`FOR UPDATE`", cost: "exclusive row lock" },
+      { op: "`SKIP LOCKED`", cost: "take another row" },
+      { op: "`NOWAIT`", cost: "fail instead of wait" },
+    ],
+    pitfalls: [
+      "Treating a deadlock error as a bug to log rather than a case to retry.",
+      "Locking rows in the order the user happened to send them.",
+      "An idle transaction left open by a forgotten connection.",
+      "`SKIP LOCKED` for anything that needs a complete answer.",
+    ],
+    interview: [
+      {
+        q: "What are the conditions for a deadlock?",
+        a: "Mutual exclusion, holding one lock while waiting for another, no taking locks away, and a circular wait. Ordering locks removes the last one.",
+      },
+      {
+        q: "Does MVCC mean there are no locks?",
+        a: "No. It removes most read-write blocking. Updates to the same row still lock it, and schema changes can lock the whole table.",
+      },
+      {
+        q: "How do several workers take jobs from one table?",
+        a: "`SELECT ... FOR UPDATE SKIP LOCKED LIMIT 1`, then update it in the same transaction. Each worker gets a different row without waiting. PostgreSQL and MySQL 8 support it.",
+      },
+      {
+        q: "What is lock escalation?",
+        a: "Some databases, such as SQL Server, replace many row locks with a table lock to save memory. PostgreSQL does not.",
+      },
+    ],
+    tryIt: "In the second session, make every transaction ask for rows in the same order.",
+    sources: [
+      pg("explicit-locking", "Explicit locking"),
+      pg("mvcc-intro", "Concurrency control"),
+      pg("routine-vacuuming", "Routine vacuuming"),
+      {
+        title: "MySQL manual: Deadlocks in InnoDB",
+        url: "https://dev.mysql.com/doc/refman/8.4/en/innodb-deadlocks.html",
+      },
+    ],
+  },
+  {
+    n: 12,
+    intro:
+      "A crash can leave data pages half written. Databases stay correct by writing what they are about to do to a **log** first, and replaying it afterwards.",
+    sections: [
+      {
+        heading: "Write-ahead logging",
+        body: [
+          "A change to a data page may reach the disk only after the log record describing it has. Commit flushes the log, not every page: appending to one file is far cheaper than writing pages scattered across the disk.",
+        ],
+      },
+      {
+        heading: "Recovery",
+        body: [
+          "The classic design redoes history from the log, then undoes unfinished transactions. PostgreSQL needs no undo pass: versions written by a transaction that never committed are simply never visible.",
+        ],
+      },
+      {
+        heading: "Checkpoints",
+        body: [
+          "A checkpoint writes the changed pages out, so recovery can start from there instead of from the beginning. Frequent checkpoints mean fast recovery and more writing.",
+        ],
+      },
+      {
+        heading: "Durability has settings",
+        body: [
+          "Flushing on every commit is the safe default. Turning it off (`synchronous_commit = off` in PostgreSQL) acknowledges first: a crash loses the last moments of commits, without corrupting the data. Replication and backups guard against losing the disk itself.",
+        ],
+      },
+    ],
+    costs: [
+      { op: "log append", cost: "sequential write" },
+      { op: "`fsync`", cost: "force to disk" },
+      { op: "checkpoint", cost: "bounds recovery" },
+      { op: "group commit", cost: "one flush, many commits" },
+      { op: "point-in-time recovery", cost: "backup + log" },
+    ],
+    pitfalls: [
+      "Treating a replica as a backup: it copies your mistakes too.",
+      "A backup that has never been restored.",
+      "Turning off durability settings for speed and forgetting.",
+      "Letting the log fill the disk because nothing is consuming it.",
+    ],
+    interview: [
+      {
+        q: "Why is committing fast if data pages are not written?",
+        a: "Only the log has to be durable. It is written sequentially, and several transactions can share one flush.",
+      },
+      {
+        q: "What are RPO and RTO?",
+        a: "Recovery point objective: how much recent data you can afford to lose. Recovery time objective: how long you can be down. They decide between nightly backups, log archiving and a standby.",
+      },
+      {
+        q: "How does point-in-time recovery work?",
+        a: "Restore a base backup, then replay the archived log up to the moment before the mistake.",
+      },
+      {
+        q: "Is a committed transaction safe if the server catches fire?",
+        a: "Only if it also reached another machine: synchronous replication, at the price of a slower commit.",
+      },
+    ],
+    tryIt: "In the first session, change how much had reached the disk. Does the result change?",
+    sources: [
+      pg("wal-intro", "Write-ahead logging"),
+      pg("wal-async-commit", "Asynchronous commit"),
+      pg("continuous-archiving", "Point-in-time recovery"),
+      lite("wal", "Write-ahead logging"),
+    ],
+  },
 ];
 
 export const dbLessonFor = (n: number) => dbLessons.find((l) => l.n === n);

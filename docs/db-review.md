@@ -26,6 +26,19 @@ in PostgreSQL or MySQL. Checked in the PostgreSQL manual: `EXPLAIN ANALYZE` exec
 `REFRESH MATERIALIZED VIEW`, leading-column use of multicolumn indexes, GIN on `jsonb`. Not re-read:
 InnoDB's clustered primary key and the MongoDB and DynamoDB guidance (links load).
 
+Chapters 10 to 12. Checked in the PostgreSQL manual: read committed is the default, read uncommitted
+behaves like it, serialization failures need retries, deadlock detection and the one second
+`deadlock_timeout`, write-ahead logging, data loss without corruption under asynchronous commit,
+`SKIP LOCKED` for queue-like tables, and vacuum keeping versions that may still be seen. Checked for
+MySQL through search summaries of the 8.4 and 8.0 manuals: repeatable read by default, locking reads
+seeing the latest rows, smaller transactions chosen as deadlock victims, `SKIP LOCKED`. The write
+skew session models serializable as "abort if anything read has changed", which is stricter and
+simpler than PostgreSQL's real detection. SQL in comments that SQLite cannot run (`FOR UPDATE`,
+`SKIP LOCKED`, `now()`) has not been executed anywhere.
+
+Also from general knowledge, not found on the pages read: that PostgreSQL recovery needs no undo pass,
+and that SQL Server escalates row locks to table locks.
+
 Not checked against a source: that PostgreSQL and MySQL reject an alias in `WHERE` (standard SQL
 behaviour), and the dialect notes in problem follow-ups (date subtraction, `ROLLUP`, null-safe
 equality). Nothing has been run on a real PostgreSQL or MySQL server, and nobody else has reviewed

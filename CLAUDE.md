@@ -2,7 +2,7 @@
 
 This file provides guidance to Claude Code (claude.ai/code) when working with code in this repository.
 
-"Algo Playback": a client-only React + TypeScript + Vite handbook with four tracks, the fourth being DB (databases, 9 of 12 chapters): DSA (22 chapters, LeetCode practice), HLD / system design (20 chapters, all written) and LLD / object design (10 chapters, all written). HLD and LLD have on-site questions with worked solutions. Each open chapter has a lesson, two playback sessions and practice tracking. No backend.
+"Algo Playback": a client-only React + TypeScript + Vite handbook with four tracks, the fourth being DB (databases, 12 chapters, all written): DSA (22 chapters, LeetCode practice), HLD / system design (20 chapters, all written) and LLD / object design (10 chapters, all written). HLD and LLD have on-site questions with worked solutions. Each open chapter has a lesson, two playback sessions and practice tracking. No backend.
 
 ## Commands
 

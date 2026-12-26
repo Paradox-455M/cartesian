@@ -1033,4 +1033,334 @@ CREATE INDEX orders_by_customer ON orders (customer_id);`,
       lite("eqp", "EXPLAIN QUERY PLAN"),
     ],
   },
+  {
+    chapter: 10,
+    slug: "transfer-money",
+    title: "Transfer money safely",
+    difficulty: "Medium",
+    prompt:
+      "Move money between two accounts. It must never create or lose money, or leave an account negative, even when many transfers run at once.",
+    requirements: [
+      "Both balances change, or neither.",
+      "No balance goes below zero.",
+      "Keep a record of every transfer.",
+    ],
+    ddl: `CREATE TABLE accounts (
+  id INTEGER PRIMARY KEY,
+  balance INTEGER NOT NULL CHECK (balance >= 0)
+);
+CREATE TABLE transfers (
+  id INTEGER PRIMARY KEY,
+  from_id INTEGER NOT NULL REFERENCES accounts,
+  to_id INTEGER NOT NULL REFERENCES accounts,
+  amount INTEGER NOT NULL CHECK (amount > 0),
+  CHECK (from_id <> to_id)
+);
+-- One transfer of 30 from account 1 to account 2:
+--   BEGIN;
+--   UPDATE accounts SET balance = balance - 30 WHERE id = 1;
+--   UPDATE accounts SET balance = balance + 30 WHERE id = 2;
+--   INSERT INTO transfers (from_id, to_id, amount) VALUES (1, 2, 30);
+--   COMMIT;`,
+    accepts: `INSERT INTO accounts VALUES (1, 100), (2, 0);
+BEGIN;
+UPDATE accounts SET balance = balance - 30 WHERE id = 1;
+UPDATE accounts SET balance = balance + 30 WHERE id = 2;
+INSERT INTO transfers VALUES (1, 1, 2, 30);
+COMMIT;`,
+    rejects: [
+      "UPDATE accounts SET balance = balance - 500 WHERE id = 1",
+      "INSERT INTO transfers VALUES (2, 1, 1, 5)",
+      "INSERT INTO transfers VALUES (3, 1, 2, 0)",
+    ],
+    tradeoffs: [
+      {
+        choice: "Arithmetic in the `UPDATE`, with a `CHECK`",
+        why: "No value is read into the application, so no update can be lost, and an overdraft fails the transaction.",
+      },
+      {
+        choice: "A row per transfer",
+        why: "The balance can be audited against the history. The two must be written in one transaction.",
+      },
+    ],
+    followUps: [
+      {
+        q: "Two transfers run in opposite directions. What can happen?",
+        a: "A deadlock. Update the accounts in order of id, whichever way the money goes, and retry if one is still reported.",
+      },
+      {
+        q: "The client times out and sends the request again.",
+        a: "Give each request an idempotency key with a unique constraint, inserted in the same transaction.",
+      },
+    ],
+    sources: [pg("transaction-iso", "Transaction isolation"), pg("ddl-constraints", "Constraints")],
+  },
+  {
+    chapter: 10,
+    slug: "sell-the-last-ticket",
+    title: "Do not oversell",
+    difficulty: "Medium",
+    prompt:
+      "An event has 100 seats. Thousands of people press Buy at the same moment. Guarantee no more than 100 tickets are sold.",
+    requirements: [
+      "Never sell more than the capacity.",
+      "One ticket per person.",
+      "A failed sale changes nothing.",
+    ],
+    ddl: `CREATE TABLE events (
+  id INTEGER PRIMARY KEY,
+  capacity INTEGER NOT NULL,
+  sold INTEGER NOT NULL DEFAULT 0 CHECK (sold <= capacity)
+);
+CREATE TABLE tickets (
+  event_id INTEGER NOT NULL REFERENCES events,
+  buyer_id INTEGER NOT NULL,
+  PRIMARY KEY (event_id, buyer_id)
+);
+-- BEGIN;
+--   UPDATE events SET sold = sold + 1 WHERE id = ? AND sold < capacity;
+--   -- 0 rows updated means sold out: ROLLBACK
+--   INSERT INTO tickets VALUES (?, ?);
+-- COMMIT;`,
+    accepts: `INSERT INTO events VALUES (1, 1, 0);
+UPDATE events SET sold = sold + 1 WHERE id = 1 AND sold < capacity;
+INSERT INTO tickets VALUES (1, 7);`,
+    rejects: [
+      "UPDATE events SET sold = sold + 1 WHERE id = 1",
+      "INSERT INTO tickets VALUES (1, 7)",
+      "INSERT INTO tickets VALUES (9, 8)",
+    ],
+    tradeoffs: [
+      {
+        choice: "A conditional update on one counter",
+        why: "The row lock serialises buyers, and the condition is checked after the lock is held. That one row becomes the bottleneck.",
+      },
+      {
+        choice: "Counting tickets instead",
+        why: "No counter to keep, but two buyers can both count 99 unless the transaction is serializable or locks the event row.",
+      },
+    ],
+    followUps: [
+      {
+        q: "The event row is too hot. What then?",
+        a: "Split the seats into several counters, or create the 100 seat rows in advance and claim one with `FOR UPDATE SKIP LOCKED`.",
+      },
+      {
+        q: "Seats are held during payment.",
+        a: "Add `held_until` to the claim and release expired holds. Do not keep a transaction open while the customer types.",
+      },
+    ],
+    sources: [pg("transaction-iso", "Transaction isolation"), pg("ddl-constraints", "Constraints")],
+  },
+  {
+    chapter: 11,
+    slug: "job-queue",
+    title: "A job queue in a table",
+    difficulty: "Medium",
+    prompt:
+      "Several workers take jobs from one table. No job may be taken twice, and workers must not queue behind each other.",
+    requirements: [
+      "Each worker claims the oldest free job.",
+      "A crashed worker's job becomes available again.",
+      "Finding the next job stays fast as finished jobs pile up.",
+    ],
+    ddl: `CREATE TABLE jobs (
+  id INTEGER PRIMARY KEY,
+  state TEXT NOT NULL DEFAULT 'ready' CHECK (state IN ('ready', 'running', 'done')),
+  locked_until TEXT,
+  attempts INTEGER NOT NULL DEFAULT 0,
+  CHECK (state <> 'running' OR locked_until IS NOT NULL)
+);
+CREATE INDEX ready_jobs ON jobs (id) WHERE state = 'ready';
+-- PostgreSQL, inside one transaction:
+--   SELECT id FROM jobs WHERE state = 'ready'
+--   ORDER BY id LIMIT 1 FOR UPDATE SKIP LOCKED;
+--   UPDATE jobs SET state = 'running', locked_until = now() + interval '5 minutes' ...`,
+    accepts: `INSERT INTO jobs (id) VALUES (1), (2);`,
+    rejects: [
+      "UPDATE jobs SET state = 'running' WHERE id = 1",
+      "INSERT INTO jobs (id, state) VALUES (3, 'lost')",
+    ],
+    plans: [
+      { sql: "SELECT id FROM jobs WHERE state = 'ready' ORDER BY id LIMIT 1", uses: "ready_jobs" },
+    ],
+    tradeoffs: [
+      {
+        choice: "`FOR UPDATE SKIP LOCKED`",
+        why: "A worker passes over rows others are claiming instead of waiting. SQLite has no such clause: it allows one writer at a time.",
+      },
+      {
+        choice: "A lease (`locked_until`) instead of a lock held while working",
+        why: "The claim commits at once. A job can run twice if a worker is slow, so handlers must be safe to repeat.",
+      },
+    ],
+    followUps: [
+      {
+        q: "How are expired leases returned?",
+        a: "A periodic update sets `running` jobs whose lease has passed back to `ready`, and counts the attempt.",
+      },
+      {
+        q: "When would you use a message broker instead?",
+        a: "At high throughput, or with many consumers of the same message. The table is attractive because the job commits with the data that caused it.",
+      },
+    ],
+    sources: [
+      pg("explicit-locking", "Explicit locking"),
+      pg("sql-select", "SELECT: the locking clause"),
+    ],
+  },
+  {
+    chapter: 11,
+    slug: "lock-order",
+    title: "Stop the transfers deadlocking",
+    difficulty: "Medium",
+    prompt:
+      "A transfer updates the sender, then the receiver. Under load it keeps failing with deadlock errors. Why, and what do you change?",
+    requirements: [
+      "Transfers in opposite directions must not deadlock.",
+      "Balances stay correct.",
+      "A remaining deadlock is retried.",
+    ],
+    ddl: `CREATE TABLE accounts (
+  id INTEGER PRIMARY KEY,
+  balance INTEGER NOT NULL CHECK (balance >= 0)
+);
+-- Before: A->B locks A then B, while B->A locks B then A.
+-- After: lock both rows in id order first, whichever way the money goes.
+--   BEGIN;
+--   SELECT id FROM accounts WHERE id IN (?, ?) ORDER BY id FOR UPDATE;
+--   UPDATE accounts SET balance = balance - ? WHERE id = ?;
+--   UPDATE accounts SET balance = balance + ? WHERE id = ?;
+--   COMMIT;`,
+    accepts: `INSERT INTO accounts VALUES (1, 50), (2, 50);`,
+    rejects: [
+      "UPDATE accounts SET balance = -1 WHERE id = 1",
+      "INSERT INTO accounts VALUES (1, 0)",
+    ],
+    tradeoffs: [
+      {
+        choice: "One global lock order",
+        why: "With every transaction locking low ids first, no cycle can form between them. All code paths must follow it.",
+      },
+      {
+        choice: "Retry anyway",
+        why: "Other statements and indexes can still create a cycle. Retry the whole transaction, a few times, with a short random delay.",
+      },
+    ],
+    followUps: [
+      {
+        q: "How would you find which statements deadlock?",
+        a: "PostgreSQL logs both statements when it reports the deadlock. InnoDB shows the latest one in `SHOW ENGINE INNODB STATUS`.",
+      },
+      {
+        q: "Would serializable remove deadlocks?",
+        a: "No. It adds another kind of failure that needs the same retry.",
+      },
+    ],
+    sources: [
+      pg("explicit-locking", "Explicit locking"),
+      pg("transaction-iso", "Transaction isolation"),
+    ],
+  },
+  {
+    chapter: 12,
+    slug: "idempotent-payment",
+    title: "Retry without paying twice",
+    difficulty: "Medium",
+    prompt:
+      "A client sends a payment, the connection drops before the reply, and it cannot know whether the payment committed. Make retrying safe.",
+    requirements: [
+      "The same request applied twice must charge once.",
+      "The retry receives the original outcome.",
+      "A crash at any point leaves no half payment.",
+    ],
+    ddl: `CREATE TABLE payments (
+  request_id TEXT PRIMARY KEY NOT NULL,   -- chosen by the client
+  account_id INTEGER NOT NULL,
+  amount INTEGER NOT NULL CHECK (amount > 0),
+  status TEXT NOT NULL CHECK (status IN ('accepted', 'declined'))
+);
+-- BEGIN;
+--   INSERT INTO payments ... ON CONFLICT (request_id) DO NOTHING;
+--   -- 1 row: new request, debit the account in this same transaction
+--   -- 0 rows: a retry, read and return the stored status
+-- COMMIT;`,
+    accepts: `INSERT INTO payments VALUES ('r1', 1, 500, 'accepted');
+INSERT INTO payments VALUES ('r1', 1, 500, 'accepted') ON CONFLICT (request_id) DO NOTHING;`,
+    rejects: [
+      "INSERT INTO payments VALUES ('r1', 1, 500, 'accepted')",
+      "INSERT INTO payments VALUES ('r2', 1, 0, 'accepted')",
+    ],
+    tradeoffs: [
+      {
+        choice: "The request id as the key",
+        why: "The database decides which attempt is first, even when two arrive together. Ids must be kept as long as a client may retry.",
+      },
+      {
+        choice: "Same transaction as the debit",
+        why: "A crash leaves both or neither. A call to an outside payment provider cannot join the transaction and needs its own idempotency key.",
+      },
+    ],
+    followUps: [
+      {
+        q: "Can you just check before inserting?",
+        a: "No: two retries can both find nothing. Let the unique constraint decide.",
+      },
+      {
+        q: "The same id arrives with a different amount.",
+        a: "Reject it. Store enough of the request to compare.",
+      },
+    ],
+    sources: [pg("ddl-constraints", "Constraints"), lite("lang_upsert", "UPSERT")],
+  },
+  {
+    chapter: 12,
+    slug: "audit-log",
+    title: "A ledger nobody can rewrite",
+    difficulty: "Medium",
+    prompt: "Keep a ledger in which entries are only ever added. Corrections must be new entries.",
+    requirements: [
+      "Updates and deletes are refused.",
+      "A balance is derived from the entries.",
+      "Reading one account's history is fast.",
+    ],
+    ddl: `CREATE TABLE entries (
+  id INTEGER PRIMARY KEY,
+  account_id INTEGER NOT NULL,
+  amount INTEGER NOT NULL CHECK (amount <> 0),
+  note TEXT NOT NULL
+);
+CREATE INDEX by_account ON entries (account_id, id);
+CREATE TRIGGER no_update BEFORE UPDATE ON entries
+BEGIN SELECT RAISE(ABORT, 'entries are permanent'); END;
+CREATE TRIGGER no_delete BEFORE DELETE ON entries
+BEGIN SELECT RAISE(ABORT, 'entries are permanent'); END;`,
+    accepts: `INSERT INTO entries VALUES (1, 7, 500, 'deposit');
+INSERT INTO entries VALUES (2, 7, -500, 'entered by mistake, reversed');`,
+    rejects: ["UPDATE entries SET amount = 1 WHERE id = 1", "DELETE FROM entries WHERE id = 1"],
+    plans: [
+      { sql: "SELECT amount FROM entries WHERE account_id = 7 ORDER BY id", uses: "by_account" },
+    ],
+    tradeoffs: [
+      {
+        choice: "Triggers, in SQLite syntax",
+        why: "The rule holds for every program. An administrator can still drop the trigger, so also restrict privileges and ship the log elsewhere.",
+      },
+      {
+        choice: "No stored balance",
+        why: "The history is the truth. When summing gets slow, keep periodic snapshots and add only the newer entries.",
+      },
+    ],
+    followUps: [
+      {
+        q: "An entry holds personal data that must be erased.",
+        a: "Keep personal details in a separate table that can be changed, and only an opaque id in the ledger.",
+      },
+      {
+        q: "How would you detect tampering?",
+        a: "Store in each entry a hash of the previous one and check the chain, keeping the latest hash outside the database.",
+      },
+    ],
+    sources: [pg("ddl-constraints", "Constraints"), lite("lang_createtrigger", "CREATE TRIGGER")],
+  },
 ];
