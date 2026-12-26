@@ -5,6 +5,10 @@ const pg = (page: string, title: string) => ({
   title: `PostgreSQL docs: ${title}`,
   url: `https://www.postgresql.org/docs/current/${page}.html`,
 });
+const lite = (page: string, title: string) => ({
+  title: `SQLite docs: ${title}`,
+  url: `https://www.sqlite.org/${page}.html`,
+});
 const WHERE = pg("queries-table-expressions", "Table expressions");
 const AGGREGATES = pg("functions-aggregate", "Aggregate functions");
 const WINDOWS = pg("functions-window", "Window functions");
@@ -703,5 +707,330 @@ INSERT INTO order_lines VALUES (100, 'P1', 2, 10);`,
       },
     ],
     sources: [pg("ddl-constraints", "Constraints"), pg("datatype-numeric", "Numeric types")],
+  },
+  {
+    chapter: 7,
+    slug: "chat-history-model",
+    title: "Model a chat app's messages",
+    difficulty: "Medium",
+    prompt:
+      "A chat app stores messages. Design the tables around its two busiest reads: **the latest messages of a chat**, and **the list of a user's chats** with an unread count for each.",
+    requirements: [
+      "Opening a chat shows its newest 30 messages.",
+      "The chat list is read far more often than messages are sent.",
+      "Each member has their own unread count per chat.",
+    ],
+    ddl: `CREATE TABLE messages (
+  chat_id INTEGER NOT NULL,
+  seq INTEGER NOT NULL,          -- position within the chat
+  sender_id INTEGER NOT NULL,
+  body TEXT NOT NULL,
+  PRIMARY KEY (chat_id, seq)
+) WITHOUT ROWID;
+
+CREATE TABLE memberships (
+  user_id INTEGER NOT NULL,
+  chat_id INTEGER NOT NULL,
+  unread INTEGER NOT NULL DEFAULT 0 CHECK (unread >= 0),  -- kept, not counted
+  last_message_at TEXT NOT NULL,                          -- copied for sorting
+  PRIMARY KEY (user_id, chat_id)
+);
+CREATE INDEX chat_list ON memberships (user_id, last_message_at);`,
+    accepts: `INSERT INTO messages VALUES (1, 1, 7, 'hi'), (1, 2, 8, 'hello');
+INSERT INTO memberships VALUES (7, 1, 1, '2026-01-02');`,
+    rejects: [
+      "INSERT INTO messages VALUES (1, 2, 7, 'again')",
+      "UPDATE memberships SET unread = -1",
+    ],
+    plans: [
+      {
+        sql: "SELECT chat_id, unread FROM memberships WHERE user_id = 7 ORDER BY last_message_at DESC LIMIT 20",
+        uses: "chat_list",
+      },
+    ],
+    tradeoffs: [
+      {
+        choice: "`(chat_id, seq)` as the primary key",
+        why: "A chat's messages sit together in order, so the newest 30 are one short range. Handing out `seq` needs care when two people send at once.",
+      },
+      {
+        choice: "A stored `unread` count and `last_message_at`",
+        why: "The chat list reads one row per chat instead of counting messages. Every send now updates a row per member, which is costly in very large groups.",
+      },
+    ],
+    followUps: [
+      {
+        q: "A group has 100,000 members. What changes?",
+        a: "Do not update every membership on send. Store each member's `last_read_seq` and compute unread as the chat's latest `seq` minus it.",
+      },
+      {
+        q: "Where would you partition this data?",
+        a: "Messages by `chat_id`, memberships by `user_id`. Each busy read then goes to one partition.",
+      },
+    ],
+    sources: [
+      pg("indexes-multicolumn", "Multicolumn indexes"),
+      lite("withoutrowid", "WITHOUT ROWID"),
+    ],
+  },
+  {
+    chapter: 7,
+    slug: "product-attributes",
+    title: "A catalogue with varying attributes",
+    difficulty: "Medium",
+    prompt:
+      "A shop sells books, shoes and laptops. Each category has **different attributes**, and new categories appear often. Design the storage.",
+    requirements: [
+      "Every product has a SKU, a category and a price.",
+      "Attributes differ by category and should not need a schema change.",
+      "Listing a category by price must be fast.",
+    ],
+    ddl: `CREATE TABLE products (
+  sku TEXT PRIMARY KEY NOT NULL,
+  category TEXT NOT NULL,
+  price INTEGER NOT NULL CHECK (price >= 0),
+  attributes TEXT NOT NULL DEFAULT '{}' CHECK (json_valid(attributes))
+);
+CREATE INDEX by_category_price ON products (category, price);`,
+    accepts: `INSERT INTO products VALUES
+  ('B1', 'book', 500, '{"pages": 300}'),
+  ('S1', 'shoe', 4000, '{"size": 9, "colour": "red"}');`,
+    rejects: [
+      "INSERT INTO products VALUES ('X', 'book', 1, 'not json')",
+      "INSERT INTO products VALUES ('B1', 'book', 1, '{}')",
+      "INSERT INTO products VALUES ('Y', 'book', -5, '{}')",
+    ],
+    plans: [
+      {
+        sql: "SELECT sku FROM products WHERE category = 'shoe' ORDER BY price",
+        uses: "by_category_price",
+      },
+    ],
+    tradeoffs: [
+      {
+        choice: "Common fields as columns, the rest as JSON",
+        why: "What you filter and sort on stays typed, constrained and indexed. The database cannot check that a shoe has a size.",
+      },
+      {
+        choice: "Not one row per attribute",
+        why: "The entity-attribute-value layout needs a join per attribute and loses types. JSON keeps a product in one row.",
+      },
+    ],
+    followUps: [
+      {
+        q: "Shoppers now filter shoes by size. How do you keep it fast?",
+        a: "Index the expression or a generated column, for example `json_extract(attributes, '$.size')` in SQLite, or a GIN or expression index on `jsonb` in PostgreSQL.",
+      },
+      {
+        q: "Would a document database be better?",
+        a: "It suits reading a whole product. You would still want transactions and constraints for orders and stock, so weigh running two stores.",
+      },
+    ],
+    sources: [lite("json1", "JSON functions"), pg("datatype-json", "JSON types")],
+  },
+  {
+    chapter: 8,
+    slug: "index-for-inbox",
+    title: "Index an inbox query",
+    difficulty: "Medium",
+    prompt:
+      "A `notifications` table has millions of rows. The app shows one user's newest 20. Choose an index, and say which queries it does **not** help.",
+    requirements: [
+      "Fetch one user's notifications, newest first, 20 at a time.",
+      "Do it without sorting the user's whole history.",
+    ],
+    ddl: `CREATE TABLE notifications (
+  id INTEGER PRIMARY KEY,
+  user_id INTEGER NOT NULL,
+  created_at TEXT NOT NULL,
+  body TEXT NOT NULL
+);
+CREATE INDEX by_user_time ON notifications (user_id, created_at);`,
+    accepts: "",
+    rejects: [],
+    plans: [
+      {
+        sql: "SELECT * FROM notifications WHERE user_id = 7 ORDER BY created_at DESC LIMIT 20",
+        uses: "by_user_time",
+      },
+      {
+        sql: "SELECT * FROM notifications WHERE user_id = 7 AND created_at > '2026-01-01'",
+        uses: "by_user_time",
+      },
+      { sql: "SELECT * FROM notifications WHERE created_at > '2026-01-01'", uses: null },
+    ],
+    tradeoffs: [
+      {
+        choice: "`(user_id, created_at)` rather than the reverse",
+        why: "Equality first: one user's rows are together and already in time order. A date-only report gets nothing from it.",
+      },
+      {
+        choice: "`body` left out of the index",
+        why: "Twenty row lookups are cheap. Including the text would make the index nearly as large as the table.",
+      },
+    ],
+    followUps: [
+      {
+        q: "Most queries want unread notifications only. Improve it.",
+        a: "A partial index on `(user_id, created_at)` `WHERE read_at IS NULL` stays small because read rows leave it.",
+      },
+      {
+        q: "Why page by `created_at < ?` instead of `OFFSET`?",
+        a: "The index can jump straight to that point, so page 500 costs the same as page 1. Add `id` to break ties.",
+      },
+    ],
+    sources: [
+      pg("indexes-multicolumn", "Multicolumn indexes"),
+      lite("queryplanner", "Query planning"),
+    ],
+  },
+  {
+    chapter: 8,
+    slug: "login-by-email",
+    title: "Why is login slow?",
+    difficulty: "Easy",
+    prompt:
+      "There is an index on `users(email)`, yet `WHERE lower(email) = ?` reads the whole table. Explain it and fix it.",
+    requirements: [
+      "Logging in must not depend on the capitals the user typed.",
+      "It must use an index.",
+    ],
+    ddl: `CREATE TABLE users (
+  id INTEGER PRIMARY KEY,
+  email TEXT NOT NULL,
+  password_hash TEXT NOT NULL
+);
+CREATE INDEX by_email ON users (email);
+-- The fix: index what the query compares.
+CREATE UNIQUE INDEX by_lower_email ON users (lower(email));`,
+    accepts: "INSERT INTO users VALUES (1, 'Asha@x.com', 'h');",
+    rejects: ["INSERT INTO users VALUES (2, 'asha@X.com', 'h')"],
+    plans: [
+      { sql: "SELECT * FROM users WHERE email = 'a@x.com'", uses: "by_email" },
+      { sql: "SELECT * FROM users WHERE lower(email) = 'a@x.com'", uses: "by_lower_email" },
+      { sql: "SELECT * FROM users WHERE email LIKE '%@x.com'", uses: null },
+    ],
+    tradeoffs: [
+      {
+        choice: "An index on the expression",
+        why: "It also stops two accounts differing only in capitals. One more index to maintain on every write.",
+      },
+      {
+        choice: "Or store the address already lower-cased",
+        why: "Simpler queries and one index, but every writer must remember, and the original capitals are lost.",
+      },
+    ],
+    followUps: [
+      {
+        q: "You need to find everyone at one domain. How?",
+        a: "Store the domain in its own column, or index `reverse(email)` where the database offers it and match a prefix.",
+      },
+      {
+        q: "Should the old `by_email` index stay?",
+        a: "Only if some query compares the raw value. Otherwise drop it.",
+      },
+    ],
+    sources: [
+      pg("indexes-expressional", "Indexes on expressions"),
+      lite("expridx", "Indexes on expressions"),
+    ],
+  },
+  {
+    chapter: 9,
+    slug: "sargable-report",
+    title: "Speed up a yearly report",
+    difficulty: "Medium",
+    prompt:
+      "`WHERE strftime('%Y', placed_on) = '2026'` is slow although `placed_on` is indexed. Rewrite it.",
+    requirements: ["Return the orders placed in 2026.", "Use the index on the date."],
+    ddl: `CREATE TABLE orders (
+  id INTEGER PRIMARY KEY,
+  placed_on TEXT NOT NULL,
+  total INTEGER NOT NULL
+);
+CREATE INDEX by_date ON orders (placed_on);`,
+    accepts: "",
+    rejects: [],
+    plans: [
+      { sql: "SELECT * FROM orders WHERE strftime('%Y', placed_on) = '2026'", uses: null },
+      {
+        sql: "SELECT * FROM orders WHERE placed_on >= '2026-01-01' AND placed_on < '2027-01-01'",
+        uses: "by_date",
+      },
+    ],
+    tradeoffs: [
+      {
+        choice: "A half-open range",
+        why: "It includes every moment of 31 December, which `BETWEEN '2026-01-01' AND '2026-12-31'` misses once there is a time of day.",
+      },
+      {
+        choice: "Rewrite the query rather than add an expression index",
+        why: "The existing index then serves it, and also any other date range.",
+      },
+    ],
+    followUps: [
+      {
+        q: "The report still takes too long: most orders are from 2026. Why?",
+        a: "Reading most of a table through an index is slower than scanning it. Consider a covering index, or a summary table by month.",
+      },
+      {
+        q: "What does sargable mean?",
+        a: "A condition an index can search on: the column by itself on one side of the comparison.",
+      },
+    ],
+    sources: [lite("queryplanner", "Query planning"), pg("using-explain", "Using EXPLAIN")],
+  },
+  {
+    chapter: 9,
+    slug: "slow-customer-orders",
+    title: "A join that scans too much",
+    difficulty: "Medium",
+    prompt:
+      "Showing one customer's orders joins `customers` to `orders` and takes seconds. `customers.email` is unique. What is missing?",
+    requirements: ["Find a customer by email.", "Fetch only that customer's orders."],
+    ddl: `CREATE TABLE customers (
+  id INTEGER PRIMARY KEY,
+  email TEXT NOT NULL UNIQUE
+);
+CREATE TABLE orders (
+  id INTEGER PRIMARY KEY,
+  customer_id INTEGER NOT NULL REFERENCES customers,
+  total INTEGER NOT NULL
+);
+-- The missing piece: the foreign key is not indexed by itself.
+CREATE INDEX orders_by_customer ON orders (customer_id);`,
+    accepts: "",
+    rejects: [],
+    plans: [
+      {
+        sql: "SELECT o.id, o.total FROM customers c JOIN orders o ON o.customer_id = c.id WHERE c.email = 'a@x.com'",
+        uses: "orders_by_customer",
+      },
+      { sql: "SELECT * FROM orders WHERE total > 100", uses: null },
+    ],
+    tradeoffs: [
+      {
+        choice: "Index the foreign key",
+        why: "The join becomes a nested loop that looks up only one customer's rows. Each new order now writes one more index entry.",
+      },
+      {
+        choice: "`(customer_id, id DESC)` if the newest are wanted",
+        why: "It serves the lookup and the ordering together, at the cost of a slightly larger index.",
+      },
+    ],
+    followUps: [
+      {
+        q: "Which join algorithm does the fixed query use?",
+        a: "A nested loop: one customer found by the unique index, then an index lookup into orders.",
+      },
+      {
+        q: "When would a hash join be better?",
+        a: "When joining most customers to most orders, as in a report. Then reading each table once wins.",
+      },
+    ],
+    sources: [
+      pg("ddl-constraints", "Constraints and foreign keys"),
+      lite("eqp", "EXPLAIN QUERY PLAN"),
+    ],
   },
 ];

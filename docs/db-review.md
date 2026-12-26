@@ -21,6 +21,11 @@ and `MATERIALIZED`, the default window frame including ties, the unused column l
 a multi-row scalar subquery (an error in PostgreSQL, the first row in SQLite). The schema problems'
 constraints are exercised in SQLite only.
 
+Chapters 7 to 9: each index claim in a problem is confirmed with `EXPLAIN QUERY PLAN` in SQLite, not
+in PostgreSQL or MySQL. Checked in the PostgreSQL manual: `EXPLAIN ANALYZE` executes the query,
+`REFRESH MATERIALIZED VIEW`, leading-column use of multicolumn indexes, GIN on `jsonb`. Not re-read:
+InnoDB's clustered primary key and the MongoDB and DynamoDB guidance (links load).
+
 Not checked against a source: that PostgreSQL and MySQL reject an alias in `WHERE` (standard SQL
 behaviour), and the dialect notes in problem follow-ups (date subtraction, `ROLLUP`, null-safe
 equality). Nothing has been run on a real PostgreSQL or MySQL server, and nobody else has reviewed

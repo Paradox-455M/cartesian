@@ -2,7 +2,7 @@
 
 This file provides guidance to Claude Code (claude.ai/code) when working with code in this repository.
 
-"Algo Playback": a client-only React + TypeScript + Vite handbook with four tracks, the fourth being DB (databases, 6 of 12 chapters): DSA (22 chapters, LeetCode practice), HLD / system design (20 chapters, all written) and LLD / object design (10 chapters, all written). HLD and LLD have on-site questions with worked solutions. Each open chapter has a lesson, two playback sessions and practice tracking. No backend.
+"Algo Playback": a client-only React + TypeScript + Vite handbook with four tracks, the fourth being DB (databases, 9 of 12 chapters): DSA (22 chapters, LeetCode practice), HLD / system design (20 chapters, all written) and LLD / object design (10 chapters, all written). HLD and LLD have on-site questions with worked solutions. Each open chapter has a lesson, two playback sessions and practice tracking. No backend.
 
 ## Commands
 
@@ -63,7 +63,7 @@ XP rules are in `hooks/useGame.ts` (awards keyed so nothing pays twice). A mock 
 
 ## DB track (`src/db/`)
 
-A SQL session (`sessions/sql.ts`) shows real SQL and adds `tables(input)`, the data the query runs on. `db.test.ts` loads those rows into SQLite and requires the query to return exactly the trace's final "Result" table, so queries need a deterministic `ORDER BY`. Steps follow logical clause order. Frames draw `tables`. Query problems state their `result`; schema problems give `ddl`, rows it `accepts` and statements it `rejects`. The same test checks both. Claims that differ between databases are listed in `docs/db-review.md`. An open chapter needs a lesson with four `interview` questions, two sessions, two problems and a higher `OPEN.db`.
+A SQL session (`sessions/sql.ts`) shows real SQL and adds `tables(input)`, the data the query runs on. `db.test.ts` loads those rows into SQLite and requires the query to return exactly the trace's final "Result" table, so queries need a deterministic `ORDER BY`. Steps follow logical clause order. Frames draw `tables`. Query problems state their `result`; schema problems give `ddl`, rows it `accepts`, statements it `rejects` and `plans` (the index `EXPLAIN QUERY PLAN` must name). Python sessions (`sessions/python.ts`) give a `call` that must return the "Result" rows. The same test checks both. Claims that differ between databases are listed in `docs/db-review.md`. An open chapter needs a lesson with four `interview` questions, two sessions, two problems and a higher `OPEN.db`.
 
 ## LLD track (`src/lld/`)
 

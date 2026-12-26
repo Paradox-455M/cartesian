@@ -20,14 +20,20 @@ function random(f: Field): unknown {
     return Array.from({ length: rand(f.maxLen + 1) }, () =>
       f.gaps && rand(4) === 0 ? null : f.min + rand(f.max - f.min + 1),
     );
+  if (f.kind === "choice") return f.options[rand(f.options.length)].value;
   if (f.kind !== "text") throw new Error(`no random ${f.kind}`);
-  const letters = [..."ABCDMP?"].filter((c) => f.allowed.test(c));
+  const letters = [..."ABCDMP?abc"].filter((c) => f.allowed.test(c));
   return Array.from({ length: rand(f.maxLen + 1) }, () => letters[rand(letters.length)]).join("");
 }
 
 /** Each session on its default input, on empty input and on many random ones. */
 const cases = sessions.flatMap((s) => {
-  const empty = Object.fromEntries(s.fields.map((f) => [f.key, f.kind === "numbers" ? [] : ""]));
+  const empty = Object.fromEntries(
+    s.fields.map((f) => [
+      f.key,
+      f.kind === "numbers" ? [] : f.kind === "choice" ? f.options[0].value : "",
+    ]),
+  );
   const inputs = [
     s.defaultInput,
     empty,
@@ -35,16 +41,23 @@ const cases = sessions.flatMap((s) => {
       Object.fromEntries(s.fields.map((f) => [f.key, random(f)])),
     ),
   ];
-  return inputs.map((input) => ({ id: s.id, input, sql: s.source, tables: s.tables(input) }));
+  return inputs.map((input) => ({
+    id: s.id,
+    input,
+    run:
+      "tables" in s
+        ? { sql: s.source, tables: s.tables(input) }
+        : { source: s.source, call: s.call(input) },
+  }));
 });
 
 const results: (Cell[][] | string)[] = JSON.parse(
   execFileSync("python3", [fileURLToPath(new URL("python_check.py", import.meta.url))], {
     input: JSON.stringify([
-      ...cases.map(({ sql, tables }) => ({ sql, tables })),
+      ...cases.map((c) => c.run),
       ...questions.map((q) =>
         "ddl" in q
-          ? { ddl: q.ddl, accepts: q.accepts, rejects: q.rejects }
+          ? { ddl: q.ddl, accepts: q.accepts, rejects: q.rejects, plans: q.plans }
           : { sql: q.solution, tables: q.tables },
       ),
     ]),
@@ -60,7 +73,7 @@ const rounded = (rows: Cell[][] | string) =>
     : rows.map((r) => r.map((v) => (typeof v === "number" ? Number(v.toFixed(9)) : v)));
 
 describe("DB sessions", () => {
-  it.each(sessions.map((s) => s.id))("%s: the trace ends with what the SQL returns", (id) => {
+  it.each(sessions.map((s) => s.id))("%s: the trace ends with what the code returns", (id) => {
     const s = sessions.find((x) => x.id === id)!;
     cases.forEach((c, i) => {
       if (c.id !== id) return;
@@ -73,7 +86,7 @@ describe("DB sessions", () => {
   it.each(sessions.map((s) => s.id))("%s: frames point at real lines", (id) => {
     const s = sessions.find((x) => x.id === id)!;
     const lines = s.source.split("\n").length;
-    expect(s.source).toContain("ORDER BY");
+    if ("tables" in s) expect(s.source).toContain("ORDER BY");
     for (const f of s.trace(s.defaultInput)) {
       expect(f.line).toBeGreaterThanOrEqual(1);
       expect(f.line).toBeLessThanOrEqual(lines);
@@ -105,8 +118,8 @@ describe("DB content", () => {
     questions.forEach((q, i) => {
       expect(results[cases.length + i], q.slug).toEqual("ddl" in q ? [] : q.result.rows);
       if ("ddl" in q) {
-        expect(q.diagram.startsWith("erDiagram"), q.slug).toBe(true);
-        expect(q.rejects.length, q.slug).toBeGreaterThan(1);
+        if (q.diagram) expect(q.diagram.startsWith("erDiagram"), q.slug).toBe(true);
+        expect(q.rejects.length + (q.plans?.length ?? 0), q.slug).toBeGreaterThan(1);
       }
       const route = { track: "db", page: "question", slug: q.slug } as const;
       expect(parseHash(hrefFor(route))).toEqual(route);

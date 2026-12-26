@@ -13,6 +13,9 @@ export interface Data {
  */
 export type SqlSession = Algorithm & { tables(input: any): Data[] };
 
+/** A session over Python. `call` is an expression that returns the trace's "Result" rows. */
+export type PySession = Algorithm & { call(input: any): string };
+
 interface Problem {
   chapter: number;
   slug: string;
@@ -35,8 +38,10 @@ export interface QueryProblem extends Problem {
 /** Requirements to turn into tables. */
 export interface SchemaProblem extends Problem {
   requirements: string[];
-  /** Mermaid erDiagram. */
-  diagram: string;
+  /** Mermaid erDiagram. Without one, the SQL is the solution. */
+  diagram?: string;
+  /** Queries and the index SQLite must use for each, or null if it has to read every row. */
+  plans?: { sql: string; uses: string | null }[];
   /** SQL that creates the tables. */
   ddl: string;
   /** Rows the constraints accept. */

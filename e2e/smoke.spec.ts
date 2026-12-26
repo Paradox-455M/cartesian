@@ -210,3 +210,15 @@ test("a schema problem draws its tables", async ({ page }) => {
   await page.getByRole("button", { name: "SQL Reveal" }).click();
   await expect(page.getByText("CREATE TABLE order_lines")).toBeVisible();
 });
+
+test("the B-tree grows and an index problem shows its query plans", async ({ page }) => {
+  await page.goto("/#/db/chapter/8");
+  await page.getByRole("tab", { name: /B-tree/ }).click();
+  await page.locator("h1").first().click();
+  await page.keyboard.press("End");
+  await expect(page.locator(".tree rect").first()).toBeVisible();
+
+  await page.goto("/#/db/question/index-for-inbox");
+  await page.getByRole("button", { name: "Query plans Reveal" }).click();
+  await expect(page.getByText("SQLite has to read every row.")).toBeVisible();
+});

@@ -461,6 +461,237 @@ export const dbLessons: Lesson[] = [
       },
     ],
   },
+  {
+    n: 7,
+    intro:
+      "Normalised tables store each fact once. Sometimes reading them that way is too slow, so you keep a second copy on purpose. **Modelling for access patterns** means listing the queries first, then shaping the data around them.",
+    sections: [
+      {
+        heading: "Start from the queries",
+        body: [
+          "Write down each read and write with how often it happens and how fresh it must be. A screen loaded a million times a day deserves a different shape from a monthly report.",
+        ],
+      },
+      {
+        heading: "Ways to denormalise",
+        body: ["Each makes reads cheaper by giving writes more to do."],
+        bullets: [
+          "**Copy a column**: the author's name on each post.",
+          "**Keep a total**: a like count beside the post.",
+          "**Precompute a view**: a materialised view or a summary table, refreshed on a schedule or on write.",
+        ],
+      },
+      {
+        heading: "Every copy needs an owner",
+        body: [
+          "Decide which one is the truth and how the others follow: in the same transaction, by a trigger, or by a background job that reads a change log. Have a way to rebuild a copy, because one day it will be wrong.",
+        ],
+      },
+      {
+        heading: "SQL or NoSQL",
+        body: ["The names cover very different systems, so compare what you need."],
+        bullets: [
+          "**Relational**: joins, constraints, transactions across rows. The sensible default.",
+          "**Document**: a whole aggregate read and written together, with fields that vary.",
+          "**Key-value**: lookups by one key, at very large scale.",
+          "**Wide-column**: heavy writes, queries planned around a partition key.",
+        ],
+      },
+    ],
+    costs: [
+      { op: "join at read time", cost: "cheap writes" },
+      { op: "copied column", cost: "cheap reads" },
+      { op: "stored counter", cost: "update on change" },
+      { op: "partition key", cost: "where a row lives" },
+      { op: "sort key", cost: "order within it" },
+    ],
+    pitfalls: [
+      "Denormalising before measuring a slow query.",
+      "A counter changed by the request rather than by what actually changed.",
+      "A partition key with one very busy value, such as a celebrity's id.",
+      "Choosing a document store, then writing joins in application code.",
+    ],
+    interview: [
+      {
+        q: "When do you embed data in a document, and when do you reference it?",
+        a: "Embed what is read together, belongs to the parent and stays small. Reference what is shared, grows without limit or changes on its own.",
+      },
+      {
+        q: "What is a materialised view?",
+        a: "The stored result of a query. Reading it is fast, but it is as old as its last refresh. PostgreSQL refreshes one when you run `REFRESH MATERIALIZED VIEW`.",
+      },
+      {
+        q: "Does NoSQL mean no schema?",
+        a: "The store may not enforce one, but the code still expects one. The schema moves into every program that reads the data, including old records.",
+      },
+      {
+        q: "How would you handle a counter with thousands of writes a second?",
+        a: "Split it into several rows or keys and add them up on read, or buffer increments and write them in batches, accepting a slightly stale total.",
+      },
+    ],
+    tryIt:
+      "In the second session, switch the partition key and count how many partitions one read touches.",
+    sources: [
+      pg("rules-materializedviews", "Materialized views"),
+      {
+        title: "MongoDB manual: Data modeling",
+        url: "https://www.mongodb.com/docs/manual/data-modeling/",
+      },
+      {
+        title: "Amazon DynamoDB: Best practices for partition keys",
+        url: "https://docs.aws.amazon.com/amazondynamodb/latest/developerguide/bp-partition-key-design.html",
+      },
+    ],
+  },
+  {
+    n: 8,
+    intro:
+      "Without an index, finding a row means reading them all. An **index** is a separate structure, sorted by some columns, that leads straight to the matching rows. Most relational databases use a **B-tree**.",
+    sections: [
+      {
+        heading: "Why a tree of wide nodes",
+        body: [
+          "A disk or memory page is read whole, so a node holds hundreds of keys. The tree is very shallow: a few page reads reach any of millions of rows. The leaves are kept in order, which is why a B-tree also serves ranges and `ORDER BY`.",
+        ],
+      },
+      {
+        heading: "Column order in a composite index",
+        body: [
+          "An index on `(user_id, created_at)` is sorted by user, then by time within a user. It serves `user_id = ?`, and `user_id = ?` with a time range. It is little use for a time range alone. Put columns compared with `=` before the one compared with a range.",
+        ],
+      },
+      {
+        heading: "What stops an index being used",
+        body: ["The index is sorted by the stored value, so these hide it."],
+        bullets: [
+          "A function or arithmetic on the column: `lower(email) = ?`.",
+          "A pattern that starts with a wildcard: `LIKE '%son'`.",
+          "Comparing with a different type, which may convert every row.",
+          "A condition that matches most rows: reading the table is cheaper.",
+        ],
+      },
+      {
+        heading: "The price",
+        body: [
+          "Every insert, delete and update of an indexed column changes the index too, and it takes space. An index that holds all the columns a query needs, a **covering index**, can answer without visiting the table.",
+        ],
+      },
+    ],
+    costs: [
+      { op: "full scan", cost: "O(n)" },
+      { op: "B-tree lookup", cost: "O(log n)" },
+      { op: "range of k rows", cost: "O(log n + k)" },
+      { op: "insert with index", cost: "O(log n)" },
+      { op: "hash index", cost: "equality only" },
+    ],
+    pitfalls: [
+      "An index on every column, slowing every write.",
+      "`(a, b)` and `(a)` both kept, when the first already covers the second.",
+      "Indexing a column with two values and expecting a speed-up.",
+      "Never checking the plan to see whether the index is used.",
+    ],
+    interview: [
+      {
+        q: "What is the difference between a clustered and a secondary index?",
+        a: "A clustered index is the table itself, stored in key order, as in MySQL's InnoDB primary key. A secondary index is separate and points back to the row. PostgreSQL keeps tables as heaps, so all its indexes are secondary.",
+      },
+      {
+        q: "Why is a random UUID a costly primary key in InnoDB?",
+        a: "Rows are stored in key order, so each insert lands in an arbitrary page, splitting pages and touching more of the cache. Ordered ids append at the end.",
+      },
+      {
+        q: "B-tree or hash index?",
+        a: "A hash index answers only equality. A B-tree also answers ranges, prefixes and sorting, which is why it is the default.",
+      },
+      {
+        q: "How do you decide what to index?",
+        a: "From the slow queries: index what they filter, join and sort on, check the plan before and after, and remove indexes nothing uses.",
+      },
+    ],
+    tryIt:
+      "In the second session, insert keys in increasing order and watch where the splits happen.",
+    sources: [
+      pg("indexes-intro", "Indexes"),
+      pg("indexes-multicolumn", "Multicolumn indexes"),
+      lite("queryplanner", "Query planning"),
+      { title: "Wikipedia: B-tree", url: "https://en.wikipedia.org/wiki/B-tree" },
+    ],
+  },
+  {
+    n: 9,
+    intro:
+      "You say what you want; the **planner** decides how to get it. Reading its plan tells you why a query is slow: how each table is read, how they are joined, and how many rows it expected.",
+    sections: [
+      {
+        heading: "Reading a plan",
+        body: [
+          "`EXPLAIN` shows the plan. In PostgreSQL, `EXPLAIN ANALYZE` also **runs** the query and reports real row counts and times, so be careful with writes. SQLite uses `EXPLAIN QUERY PLAN`. Start at the innermost step and compare the estimated rows with the actual ones.",
+        ],
+      },
+      {
+        heading: "Ways to read one table",
+        body: ["The choice depends mostly on how many rows match."],
+        bullets: [
+          "**Sequential scan**: every row. Best when most match.",
+          "**Index scan**: walk the index, fetch each row.",
+          "**Index-only scan**: the index has every column needed.",
+        ],
+      },
+      {
+        heading: "Ways to join two",
+        body: ["Three algorithms cover nearly every plan."],
+        bullets: [
+          "**Nested loop**: for each outer row, look up matches. Excellent when the outer side is small and the inner is indexed.",
+          "**Hash join**: build a table from one side, probe it with the other. For large equality joins.",
+          "**Merge join**: walk two sorted inputs together.",
+        ],
+      },
+      {
+        heading: "Statistics drive the choice",
+        body: [
+          "The planner estimates row counts from statistics about each column. After a large load they can be stale, and a bad estimate leads to a bad join choice. `ANALYZE` refreshes them.",
+        ],
+      },
+    ],
+    costs: [
+      { op: "sequential scan", cost: "O(n)" },
+      { op: "nested loop", cost: "O(n·m)" },
+      { op: "indexed nested loop", cost: "O(n log m)" },
+      { op: "hash join", cost: "O(n + m)" },
+      { op: "merge join", cost: "O(n + m)", note: "once sorted" },
+    ],
+    pitfalls: [
+      "One query per row from application code, the N+1 problem.",
+      "Judging a plan on a tiny development table.",
+      "Forcing an index instead of fixing the statistics or the query.",
+      "Running `EXPLAIN ANALYZE` on a `DELETE` outside a transaction.",
+    ],
+    interview: [
+      {
+        q: "A query was fast yesterday and is slow today. What do you check?",
+        a: "Whether the plan changed, how much the data grew, stale statistics, locks it is waiting on, and whether the cache is cold after a restart.",
+      },
+      {
+        q: "What is the N+1 problem?",
+        a: "Fetching a list, then running one more query for each item. Replace it with a join or a single `WHERE id IN (...)`.",
+      },
+      {
+        q: "Why might the database ignore your index?",
+        a: "It expects so many rows to match that a scan is cheaper, the condition hides the column, or its statistics are wrong.",
+      },
+      {
+        q: "What does the N+1 problem look like in a plan?",
+        a: "It does not show in any one plan: each query is fast. Look at the query log for the same statement repeated with different values.",
+      },
+    ],
+    tryIt: "Run both join sessions on the same orders and compare the two counters.",
+    sources: [
+      pg("using-explain", "Using EXPLAIN"),
+      pg("planner-stats", "Statistics used by the planner"),
+      lite("eqp", "EXPLAIN QUERY PLAN"),
+      lite("optoverview", "Query optimizer overview"),
+    ],
+  },
 ];
 
 export const dbLessonFor = (n: number) => dbLessons.find((l) => l.n === n);

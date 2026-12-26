@@ -46,7 +46,7 @@ export function GridView({ state }: { state: GridState }) {
 }
 
 export function TreeView({ state }: { state: TreeState }) {
-  const { nodes, active = [], visited = [], found = [] } = state;
+  const { nodes, active = [], visited = [], found = [], boxes } = state;
   if (!nodes.length) return <p className="empty">The tree is empty.</p>;
   const depth = Math.max(...nodes.map((n) => n.y)) + 1;
   const H = 14 + depth * 15;
@@ -82,7 +82,17 @@ export function TreeView({ state }: { state: TreeState }) {
             )}
           >
             {n.terminal && <circle cx={p.x} cy={p.y} r={r + 1.3} className="t-ring" />}
-            <circle cx={p.x} cy={p.y} r={r} />
+            {boxes ? (
+              <rect
+                x={p.x - (n.label.length + 3) * 0.8}
+                y={p.y - 3.4}
+                width={(n.label.length + 3) * 1.6}
+                height={6.8}
+                rx={1}
+              />
+            ) : (
+              <circle cx={p.x} cy={p.y} r={r} />
+            )}
             <text x={p.x} y={p.y + 1.25}>
               {n.label}
             </text>

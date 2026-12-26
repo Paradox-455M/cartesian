@@ -40,13 +40,40 @@ const queryParts = (q: QueryProblem) => [
   followUps(q),
 ];
 
+const Code = ({ text }: { text: string }) => <pre className="diagram-source">{text}</pre>;
+
+const Plans = ({ plans }: { plans: NonNullable<SchemaProblem["plans"]> }) => (
+  <>
+    {plans.map((p) => (
+      <div key={p.sql}>
+        <Code text={p.sql} />
+        <p className="muted">
+          {p.uses ? (
+            <>
+              SQLite uses the index <code>{p.uses}</code>.
+            </>
+          ) : (
+            "SQLite has to read every row."
+          )}
+        </p>
+      </div>
+    ))}
+  </>
+);
+
+/** With a diagram, it is the solution and the SQL follows; without one, the SQL is the answer. */
 const schemaParts = (q: SchemaProblem) => [
   { title: "Requirements", body: () => <ul>{bullets(q.requirements)}</ul> },
-  {
-    title: "Solution",
-    body: () => <MermaidView source={q.diagram} label={`Table diagram: ${q.title}`} />,
-  },
-  { title: "SQL", body: () => <pre className="diagram-source">{q.ddl}</pre> },
+  ...(q.diagram
+    ? [
+        {
+          title: "Solution",
+          body: () => <MermaidView source={q.diagram!} label={`Table diagram: ${q.title}`} />,
+        },
+        { title: "SQL", body: () => <Code text={q.ddl} /> },
+      ]
+    : [{ title: "Solution", body: () => <Code text={q.ddl} /> }]),
+  ...(q.plans ? [{ title: "Query plans", body: () => <Plans plans={q.plans!} /> }] : []),
   {
     title: "Trade-offs",
     body: () => (
@@ -75,7 +102,7 @@ interface Props {
 
 export function DbQuestionPage({ slug, solved, onToggle }: Props) {
   const q = questions.find((x) => x.slug === slug);
-  useEffect(() => (q && "diagram" in q ? warmDiagram(q.diagram) : undefined), [q]);
+  useEffect(() => (q && "diagram" in q && q.diagram ? warmDiagram(q.diagram) : undefined), [q]);
   if (!q) return <MissingQuestion track="db" />;
   return (
     <QuestionShell

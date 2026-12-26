@@ -39,6 +39,8 @@ export interface TreeState {
   active?: string[];
   visited?: string[];
   found?: string[];
+  /** Draw each node as a box wide enough for several keys. */
+  boxes?: boolean;
 }
 
 export interface ListState {

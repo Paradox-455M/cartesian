@@ -2422,3 +2422,24 @@ a {
 .data-table .empty {
   color: var(--muted);
 }
+
+.t-node rect {
+  fill: var(--panel);
+  stroke: var(--muted);
+  stroke-width: 0.5;
+  transition:
+    fill 0.2s,
+    stroke 0.2s;
+}
+.t-node.is-visited rect {
+  fill: var(--accent-soft);
+  stroke: var(--accent);
+}
+.t-node.is-active rect {
+  fill: var(--hot);
+  stroke: var(--hot);
+}
+.t-node.is-found rect {
+  fill: var(--ok);
+  stroke: var(--ok);
+}
