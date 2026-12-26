@@ -167,9 +167,10 @@ interface Props {
   slug: string;
   solved: Solved;
   onToggle(key: string): void;
+  mock?: boolean;
 }
 
-export function QuestionPage({ slug, solved, onToggle }: Props) {
+export function QuestionPage({ slug, solved, onToggle, mock }: Props) {
   const q = questions.find((x) => x.slug === slug);
   useEffect(() => {
     const solution = q && solutions[q.slug];
@@ -185,6 +186,7 @@ export function QuestionPage({ slug, solved, onToggle }: Props) {
       sections={sectionsFor(q)}
       solved={solved}
       onToggle={onToggle}
+      mock={mock}
     />
   );
 }

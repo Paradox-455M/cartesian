@@ -2331,3 +2331,44 @@ a {
 .play-page .page-head p {
   margin-bottom: 18px;
 }
+.interview-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 16px;
+  margin: 16px 0;
+}
+.timer {
+  margin: 0;
+  font: 600 28px var(--mono);
+}
+.timer.is-up {
+  color: var(--hot);
+}
+.score-form {
+  margin: 20px 0;
+  padding: 14px 16px;
+  border: 1px solid var(--accent);
+  border-radius: 12px;
+  background: var(--panel);
+}
+.score-form h3 {
+  margin: 0;
+}
+.score-form fieldset {
+  display: flex;
+  gap: 16px;
+  margin: 0 0 8px;
+  padding: 0;
+  border: 0;
+}
+.score-form legend {
+  padding: 0;
+  font-weight: 600;
+}
+.score-form label {
+  display: flex;
+  gap: 5px;
+  align-items: center;
+  min-width: 36px;
+}

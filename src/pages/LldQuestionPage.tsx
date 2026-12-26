@@ -86,9 +86,10 @@ interface Props {
   slug: string;
   solved: Solved;
   onToggle(key: string): void;
+  mock?: boolean;
 }
 
-export function LldQuestionPage({ slug, solved, onToggle }: Props) {
+export function LldQuestionPage({ slug, solved, onToggle, mock }: Props) {
   const q = questions.find((x) => x.slug === slug);
   useEffect(() => (q ? warmDiagram(q.diagram) : undefined), [q]);
   if (!q) return <MissingQuestion track="lld" />;
@@ -100,6 +101,7 @@ export function LldQuestionPage({ slug, solved, onToggle }: Props) {
       sections={sectionsFor(q)}
       solved={solved}
       onToggle={onToggle}
+      mock={mock}
     />
   );
 }

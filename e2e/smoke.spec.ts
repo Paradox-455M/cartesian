@@ -141,3 +141,23 @@ test("the play page fits a phone screen", async ({ page }) => {
     );
   }
 });
+
+test("a mock interview hides the answer until finished, then saves a score", async ({ page }) => {
+  await page.goto("/#/play");
+  await page.getByRole("button", { name: "Start an object design interview" }).click();
+  await expect(page).toHaveURL(/#\/lld\/question\/[a-z0-9-]+\/mock$/);
+  await expect(page.getByRole("timer")).toHaveText(/^4[45]:\d\d$/);
+  await expect(page.getByRole("button", { name: /Reveal/ })).toHaveCount(0);
+
+  await page.getByRole("button", { name: "Finish and see the answer" }).click();
+  await expect(page.locator(".diagram-canvas svg")).toBeVisible();
+  const save = page.getByRole("button", { name: "Save score" });
+  await expect(save).toBeDisabled();
+  for (const group of await page.locator(".score-form fieldset").all())
+    await group.getByLabel("2").check();
+  await save.click();
+  await expect(page.getByText("Saved: 8/8.")).toBeVisible();
+
+  await page.getByRole("link", { name: "← Play" }).click();
+  await expect(page.getByRole("cell", { name: "8/8" })).toBeVisible();
+});

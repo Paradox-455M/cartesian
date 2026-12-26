@@ -9,6 +9,7 @@ import {
   levelFor,
   recordBug,
   recordMiss,
+  SCORED,
   totalXp,
   useGame,
   xpOn,
@@ -19,6 +20,8 @@ import { hrefFor } from "../hooks/useRoute";
 import { badges } from "../play/badges";
 import { bugs, type Bug } from "../play/bugs";
 import { breakSource, bugId, dailyBug } from "../play/puzzles";
+import { MINUTES } from "../components/Interview";
+import { pickQuestion } from "../play/interview";
 
 const PLAY = hrefFor({ track: "dsa", page: "play" });
 const puzzleHref = (b: Bug) => hrefFor({ track: "dsa", page: "play", puzzle: bugId(b) });
@@ -120,6 +123,74 @@ function Puzzle({ bug }: { bug: Bug }) {
   );
 }
 
+/** The question lists are big, so they are fetched only when an interview starts. */
+const questionLists: Record<"hld" | "lld", () => Promise<{ slug: string }[]>> = {
+  hld: () => import("../hld/questions").then((m) => m.questions),
+  lld: () => import("../lld/questions").then((m) => m.questions),
+};
+
+function Interviews() {
+  const { game } = useGame();
+  const [failed, setFailed] = useState(false);
+  const startInterview = async (track: "hld" | "lld") => {
+    try {
+      const done = game.interviews.map((i) => i.key.slice(4));
+      const { slug } = pickQuestion(await questionLists[track](), done);
+      window.location.hash = hrefFor({ track, page: "question", slug, mock: true });
+    } catch {
+      setFailed(true);
+    }
+  };
+
+  return (
+    <section aria-labelledby="interview-title">
+      <h2 id="interview-title">Mock interview</h2>
+      <p className="muted">
+        A random design question and {MINUTES} minutes. The answer stays hidden until you finish,
+        then you score yourself.
+      </p>
+      <div className="question-actions">
+        <button className="ghost" onClick={() => startInterview("hld")}>
+          Start a system design interview
+        </button>
+        <button className="ghost" onClick={() => startInterview("lld")}>
+          Start an object design interview
+        </button>
+      </div>
+      {failed && <p role="alert">Could not load the questions. Check your connection.</p>}
+      {game.interviews.length > 0 && (
+        <table className="costs">
+          <thead>
+            <tr>
+              <th scope="col">Question</th>
+              <th scope="col">Date</th>
+              <th scope="col">Score</th>
+            </tr>
+          </thead>
+          <tbody>
+            {[...game.interviews]
+              .reverse()
+              .slice(0, 8)
+              .map((i, n) => (
+                <tr key={n}>
+                  <td>
+                    <a href={`#/${i.key.slice(0, 3)}/question/${i.key.slice(4)}`}>{i.title}</a>
+                  </td>
+                  <td>
+                    {i.day} · {i.minutes} min
+                  </td>
+                  <td title={SCORED.map((s, j) => `${s} ${i.scores[j]}`).join(", ")}>
+                    {i.scores.reduce((a, b) => a + b, 0)}/{SCORED.length * 2}
+                  </td>
+                </tr>
+              ))}
+          </tbody>
+        </table>
+      )}
+    </section>
+  );
+}
+
 function Hub({ solved }: { solved: Solved }) {
   const { game } = useGame();
   const { days } = useReviews();
@@ -136,7 +207,8 @@ function Hub({ solved }: { solved: Solved }) {
       <header className="page-head">
         <h1>Play</h1>
         <p className="muted">
-          Earn XP by predicting lines, finding bugs and passing reviews. Saved in this browser only.
+          Earn XP by predicting lines, finding bugs, passing reviews and mock interviews. Saved in
+          this browser only.
         </p>
       </header>
 
@@ -175,6 +247,8 @@ function Hub({ solved }: { solved: Solved }) {
         <strong>Spot the bug: {algorithmOf(daily).title}</strong>
         <span>{game.awards[`daily:${now}`] ? "✓ Done today" : "+20 bonus XP"}</span>
       </a>
+
+      <Interviews />
 
       <section aria-labelledby="puzzles-title">
         <h2 id="puzzles-title">

@@ -5,7 +5,22 @@ import { today } from "./useProgress";
 /** Points are a list of awards, each under a key, so the same thing is never paid twice. */
 export interface Game {
   awards: Record<string, { xp: number; day: string }>;
+  interviews: Interview[];
 }
+
+/** One finished mock interview, scored by the person who sat it. */
+export interface Interview {
+  /** "hld:<slug>" or "lld:<slug>". */
+  key: string;
+  title: string;
+  day: string;
+  /** 0-2 for each heading in SCORED. */
+  scores: number[];
+  minutes: number;
+}
+
+export const SCORED = ["Requirements", "Design", "Trade-offs", "Follow-ups"];
+const DAY = /^\d{4}-\d{2}-\d{2}$/;
 
 export const DAILY_GOAL = 30;
 /** Correct predictions that count, per session per day. */
@@ -16,21 +31,35 @@ export const XP = {
   bugAfterMiss: 5,
   daily: 20,
   review: 5,
+  interview: 20,
 };
 
 export function parseGame(raw: string | null): Game {
-  const out: Game = { awards: {} };
+  const out: Game = { awards: {}, interviews: [] };
   try {
-    const awards = raw ? JSON.parse(raw)?.awards : null;
+    const data = raw ? JSON.parse(raw) : null;
+    const awards = data?.awards;
     for (const [key, a] of Object.entries<{ xp?: unknown; day?: unknown } | null>(awards ?? {}))
       if (
         a &&
         Number.isInteger(a.xp) &&
         (a.xp as number) >= 0 &&
         typeof a.day === "string" &&
-        /^\d{4}-\d{2}-\d{2}$/.test(a.day)
+        DAY.test(a.day)
       )
         out.awards[key] = { xp: a.xp as number, day: a.day };
+    for (const i of (Array.isArray(data?.interviews) ? data.interviews : []) as Interview[])
+      if (
+        /^(hld|lld):[a-z0-9-]+$/.test(i?.key) &&
+        typeof i.title === "string" &&
+        DAY.test(i.day) &&
+        Array.isArray(i.scores) &&
+        i.scores.length === SCORED.length &&
+        i.scores.every((s) => s === 0 || s === 1 || s === 2) &&
+        Number.isInteger(i.minutes) &&
+        i.minutes >= 0
+      )
+        out.interviews.push(i);
   } catch {
     // Unreadable data counts as a fresh start.
   }
@@ -38,7 +67,7 @@ export function parseGame(raw: string | null): Game {
 }
 
 export const award = (game: Game, key: string, xp: number, day: string): Game =>
-  game.awards[key] ? game : { awards: { ...game.awards, [key]: { xp, day } } };
+  game.awards[key] ? game : { ...game, awards: { ...game.awards, [key]: { xp, day } } };
 
 export function predictAward(game: Game, session: string, day: string) {
   const prefix = `predict:${session}:${day}:`;
@@ -51,6 +80,12 @@ export function bugAward(game: Game, id: string, day: string, daily: boolean) {
   const xp = game.awards[`miss:${id}`] ? XP.bugAfterMiss : XP.bugFirstTry;
   const solved = award(game, `bug:${id}`, xp, day);
   return daily ? award(solved, `daily:${day}`, XP.daily, day) : solved;
+}
+
+/** Every interview is kept in the history; only the first of a day earns points. */
+export function interviewAward(game: Game, done: Interview): Game {
+  const paid = award(game, `interview:${done.day}`, XP.interview, done.day);
+  return { ...paid, interviews: [...paid.interviews, done].slice(-50) };
 }
 
 const values = (game: Game) => Object.values(game.awards);
@@ -79,8 +114,10 @@ export const recordMiss = (bug: string) => save(award(store.read(), `miss:${bug}
 export const recordBug = (bug: string, daily: boolean) =>
   save(bugAward(store.read(), bug, today(), daily));
 
+export const recordInterview = (done: Interview) => save(interviewAward(store.read(), done));
+
 export function useGame() {
   const game = store.useValue();
-  const reset = useCallback(() => store.write({ awards: {} }), []);
+  const reset = useCallback(() => store.write({ awards: {}, interviews: [] }), []);
   return { game, reset };
 }

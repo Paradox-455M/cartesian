@@ -57,7 +57,7 @@ All 20 chapters are open. A new one needs `algorithmIds` in `chapters.ts`, a les
 
 ## Play (`src/play/`, `#/play`)
 
-XP rules are in `hooks/useGame.ts` (awards keyed so nothing pays twice). A spot-the-bug puzzle (`play/bugs.ts`) replaces one line of a DSA `source` and states what `call` returns before and after; `play.test.ts` runs both with `python3`. Changing an algorithm's source can move those line numbers.
+XP rules are in `hooks/useGame.ts` (awards keyed so nothing pays twice). A mock interview is the question page at `/question/<slug>/mock`. A spot-the-bug puzzle (`play/bugs.ts`) replaces one line of a DSA `source` and states what `call` returns before and after; `play.test.ts` runs both with `python3`. Changing an algorithm's source can move those line numbers.
 
 ## LLD track (`src/lld/`)
 

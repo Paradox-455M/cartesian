@@ -52,7 +52,7 @@ choice to make until you click the line you think runs next.
 The practice page lists what is due; "Forgot" starts the intervals again.
 
 **Play.** Earn XP for predicting lines, finding the one broken line in 32 spot-the-bug puzzles,
-the daily challenge and passed reviews. Levels, a daily goal and badges, all saved in your browser.
+the daily challenge, passed reviews and timed mock interviews you score yourself. Levels, a daily goal and badges, all saved in your browser.
 
 ## How it works
 

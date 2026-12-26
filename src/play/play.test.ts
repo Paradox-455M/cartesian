@@ -6,6 +6,7 @@ import { algorithms } from "../engine/registry";
 import { parseHash, hrefFor } from "../hooks/useRoute";
 import { badges } from "./badges";
 import { bugs } from "./bugs";
+import { pickQuestion } from "./interview";
 import { breakSource, bugId, dailyBug } from "./puzzles";
 
 const cases = bugs.map((b) => {
@@ -49,9 +50,18 @@ describe("spot the bug", () => {
     expect(month.size).toBe(bugs.length);
   });
 
+  it("picks an interview question not done yet, and routes to it", () => {
+    const list = [{ slug: "a" }, { slug: "b" }];
+    expect(pickQuestion(list, ["a"], () => 0).slug).toBe("b");
+    expect(pickQuestion(list, ["a", "b"], () => 0.99).slug).toBe("b");
+    const route = { track: "lld", page: "question", slug: "a", mock: true } as const;
+    expect(hrefFor(route)).toBe("#/lld/question/a/mock");
+    expect(parseHash(hrefFor(route))).toEqual(route);
+  });
+
   it("awards badges from what was done", () => {
     const got = (awards: Record<string, { xp: number; day: string }>) =>
-      badges({ awards }, {}, 0)
+      badges({ awards, interviews: [] }, {}, 0)
         .filter((b) => b.got)
         .map((b) => b.name);
     expect(got({})).toEqual([]);

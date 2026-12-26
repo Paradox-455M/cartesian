@@ -4,6 +4,7 @@ import {
   award,
   bugAward,
   gameDays,
+  interviewAward,
   levelFor,
   parseGame,
   predictAward,
@@ -12,7 +13,7 @@ import {
   type Game,
 } from "./useGame";
 
-const none: Game = { awards: {} };
+const none: Game = { awards: {}, interviews: [] };
 const day = "2026-03-01";
 
 describe("points", () => {
@@ -48,6 +49,17 @@ describe("points", () => {
   it("needs more points for each level", () => {
     expect([0, 49, 50, 199, 200, 450].map((xp) => levelFor(xp).level)).toEqual([1, 1, 2, 2, 3, 4]);
     expect(levelFor(60)).toEqual({ level: 2, from: 50, to: 200 });
+  });
+
+  it("keeps every interview but pays once a day", () => {
+    const done = { key: "hld:x", title: "X", day, scores: [2, 1, 0, 2], minutes: 30 };
+    const twice = interviewAward(interviewAward(none, done), done);
+    expect(totalXp(twice)).toBe(20);
+    expect(twice.interviews).toHaveLength(2);
+    expect(totalXp(interviewAward(twice, { ...done, day: "2026-03-02" }))).toBe(40);
+    expect(parseGame(JSON.stringify(twice))).toEqual(twice);
+    const bad = { ...done, scores: [3, 1, 0, 2] };
+    expect(parseGame(JSON.stringify({ interviews: [bad, null, 4] })).interviews).toEqual([]);
   });
 
   it("drops anything malformed", () => {

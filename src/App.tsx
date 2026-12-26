@@ -205,6 +205,7 @@ export default function App() {
                 (route.track === "lld" ? (
                   <LldQuestionPage
                     key={route.slug}
+                    mock={route.mock}
                     slug={route.slug}
                     solved={solved}
                     onToggle={toggle}
@@ -212,6 +213,7 @@ export default function App() {
                 ) : (
                   <QuestionPage
                     key={route.slug}
+                    mock={route.mock}
                     slug={route.slug}
                     solved={solved}
                     onToggle={toggle}
