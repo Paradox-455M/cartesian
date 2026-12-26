@@ -31,7 +31,7 @@ This directory is its own git repository. Do not stage, commit or clean unless a
 
 **Loading.** The roadmap does not download chapter code: `App` asks for the track, `ChapterPage` and the lesson text (`tracks/lessons.ts`) together, through `hooks/useLoaded.ts`. Chapters deliberately avoid `Suspense`, which delays showing content.
 
-**Offline** is `vite-plugin-pwa` in `vite.config.ts`: pages are network-first, the app's own chunks are precached, and mermaid's chunks are cached on first use (`findAppFiles` tells them apart).
+**Offline** is our own service worker, `src/offline/sw.js`, filled in at build time by the `serviceWorker` plugin in `vite.config.ts`: pages are network-first, the app's own files are saved on install, and everything else under `/assets/` (mermaid, SQLite) is saved on first use. A new worker waits until old pages close.
 
 **Security headers** are in `vercel.json`. The CSP allows only same-origin assets (fonts are self-hosted), so a new third-party resource must be added there.
 
