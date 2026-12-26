@@ -2162,3 +2162,62 @@ a {
 .dive h4 {
   margin-bottom: 6px;
 }
+
+/* Predict the next line */
+.predict {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 14px;
+  margin: 10px 0;
+  font-size: 13.5px;
+}
+.predict .ghost {
+  padding: 5px 12px;
+  font-size: 13px;
+}
+.predict .ghost[aria-pressed="true"] {
+  background: var(--ink);
+  border-color: var(--ink);
+  color: var(--bg);
+}
+.predict p {
+  margin: 0;
+}
+.code.is-guessing {
+  outline: 2px dashed var(--accent);
+  outline-offset: -2px;
+}
+
+/* Review queue */
+.review {
+  margin-bottom: 20px;
+  padding: 14px 16px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: var(--panel);
+}
+.review h2 {
+  margin: 0 0 6px;
+  font: 400 22px/1.2 var(--serif);
+}
+.review ul {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.review li {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  padding: 7px 0;
+  border-top: 1px solid var(--line);
+}
+.review li a {
+  flex: 1 1 200px;
+}
+.review .ghost {
+  padding: 4px 10px;
+  font-size: 13px;
+}

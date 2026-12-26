@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useState } from "react";
 import { DifficultyTag, ProblemList, ProgressBar } from "../components/ProblemList";
+import { ReviewQueue } from "../components/ReviewQueue";
 import { StatsPanel } from "../components/StatsPanel";
 import type { Difficulty } from "../content/problems";
 import type { Solved } from "../hooks/useProgress";
@@ -54,6 +55,7 @@ export function PracticePage({ track, solved, onToggle, onReset, highlight, onRa
       </header>
       <div className="practice-layout">
         <div>
+          <ReviewQueue items={uniqueItems(track)} solved={solved} />
           <div className="filters" role="group" aria-label="Filters">
             <input
               className="search"

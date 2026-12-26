@@ -45,6 +45,12 @@ Every track has a roadmap, progress tracking and streaks.
 | Change the source of a graph    | Click a vertex              |
 | Try your own data               | Edit the inputs             |
 
+**Predict the next line.** Turn it on above the code, and playback stops wherever the code has a
+choice to make until you click the line you think runs next.
+
+**Review queue.** A solved item comes due 3 days later, then 7 days after that review, then 21.
+The practice page lists what is due; "Forgot" starts the intervals again.
+
 ## How it works
 
 **Record, then replay.** Each algorithm is a hand-instrumented TypeScript twin of the Python shown on screen.

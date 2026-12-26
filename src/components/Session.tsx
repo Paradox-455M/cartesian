@@ -1,12 +1,14 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import type { Algorithm, Frame, GraphInput, Scalar } from "../engine/types";
-import { usePlayback } from "../hooks/usePlayback";
+import { usePlayback, type Playback } from "../hooks/usePlayback";
+import { usePredict } from "../hooks/usePredict";
 import type { Track } from "../tracks/types";
 import { ArchView } from "./ArchView";
 import { ArrayView } from "./ArrayView";
 import { CodePane } from "./CodePane";
 import { GraphView } from "./GraphView";
 import { InputEditor } from "./InputEditor";
+import { PredictBar } from "./PredictBar";
 import { Scrubber } from "./Scrubber";
 import { GridView, ListView, StacksView, TreeView } from "./views";
 
@@ -30,11 +32,26 @@ export function Session({ algo, problemFor, keysEnabled }: Props) {
   const frame = frames[pb.index];
   const prev = frames[pb.index - 1];
   const arch = useMemo(() => algo.arch?.(input), [algo, input]);
-  // Read through a ref, so the key listener is attached once rather than on every step.
-  const playback = useRef(pb);
+  const quiz = usePredict(frames);
+  const asking = quiz.asking(pb.index);
+  // While a question is open, going forward would give the answer away.
+  const transport: Playback = asking
+    ? { ...pb, toggle: () => {}, step: (d) => d < 0 && pb.step(d) }
+    : pb;
   useEffect(() => {
-    playback.current = pb;
+    if (asking && pb.playing) pb.setPlaying(false);
+  }, [asking, pb.playing, pb.setPlaying]);
+
+  // Read through a ref, so the key listener is attached once rather than on every step.
+  const playback = useRef(transport);
+  useEffect(() => {
+    playback.current = transport;
   });
+
+  const guess = (line: number) => {
+    quiz.guess(pb.index, line);
+    pb.setIndex(pb.index + 1);
+  };
 
   const jumpToLine = (line: number) => {
     const n = frames.length;
@@ -53,7 +70,7 @@ export function Session({ algo, problemFor, keysEnabled }: Props) {
     const onKey = (e: KeyboardEvent) => {
       const pb = playback.current;
       const t = e.target as HTMLElement;
-      if (t.closest("input, select, textarea, button, summary")) return;
+      if (t.closest("input, select, textarea, button, summary, [role=button]")) return;
       if (e.key === " ") {
         e.preventDefault();
         pb.toggle();
@@ -104,11 +121,13 @@ export function Session({ algo, problemFor, keysEnabled }: Props) {
               <span aria-hidden>↗</span>
             </a>
           )}
+          <PredictBar quiz={quiz} frames={frames} index={pb.index} />
           <CodePane
             source={algo.source}
             frame={frame}
             prevLine={prev?.line}
-            onJumpToLine={jumpToLine}
+            onJumpToLine={asking ? guess : jumpToLine}
+            guessing={asking}
           />
           <p className="narration" aria-live="polite">
             <span className="line-tag">line {frame?.line}</span>
@@ -187,7 +206,7 @@ export function Session({ algo, problemFor, keysEnabled }: Props) {
       </div>
 
       <div className="dock">
-        <Scrubber pb={pb} total={frames.length} />
+        <Scrubber pb={transport} total={frames.length} />
         <p className="keys muted">
           <kbd>Space</kbd> play · <kbd>←</kbd>
           <kbd>→</kbd> step · <kbd>Home</kbd>

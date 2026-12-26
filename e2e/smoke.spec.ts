@@ -60,3 +60,38 @@ for (const path of ["/#/hld/question/url-shortener", "/#/lld/question/parking-lo
     expect(width).toBeLessThanOrEqual(390);
   });
 }
+
+test("predict mode asks which line runs next", async ({ page }) => {
+  await page.goto("/#/chapter/1");
+  await page.getByRole("button", { name: "Predict the next line" }).click();
+  const question = page.getByText("Which line runs next?");
+  for (let i = 0; i < 40 && !(await question.isVisible()); i++)
+    await page.getByRole("button", { name: "Step forward" }).click();
+  await expect(question).toBeVisible();
+
+  // Stepping forward is held back until there is a guess.
+  const counter = page.locator(".counter");
+  const at = await counter.textContent();
+  await page.getByRole("button", { name: "Step forward" }).click();
+  await expect(counter).toHaveText(at!);
+
+  await page.getByRole("button", { name: "Line 1", exact: true }).click();
+  await expect(page.locator(".predict")).toContainText("of 1 right");
+  await expect(counter).not.toHaveText(at!);
+});
+
+test("a solved question comes back for review", async ({ page }) => {
+  await page.addInitScript(() => {
+    if (!localStorage.getItem("algo-playback:progress:v1"))
+      localStorage.setItem(
+        "algo-playback:progress:v1",
+        JSON.stringify({ solved: { "lld:parking-lot": "2020-01-01" } }),
+      );
+  });
+  await page.goto("/#/lld/practice");
+  await expect(page.getByRole("heading", { name: "Due for review (1)" })).toBeVisible();
+  await page.getByRole("button", { name: "Remembered" }).click();
+  await expect(page.getByText("Nothing due today.")).toBeVisible();
+  await page.reload();
+  await expect(page.getByText("Nothing due today.")).toBeVisible();
+});

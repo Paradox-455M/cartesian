@@ -1,4 +1,11 @@
-import { memo, useCallback, useLayoutEffect, useRef, type ReactNode } from "react";
+import {
+  memo,
+  useCallback,
+  useLayoutEffect,
+  useRef,
+  type KeyboardEvent,
+  type ReactNode,
+} from "react";
 import type { Frame, Scalar } from "../engine/types";
 
 const KEYWORDS = new Set([
@@ -107,6 +114,8 @@ interface Props {
   frame: Frame | undefined;
   prevLine: number | undefined;
   onJumpToLine(line: number): void;
+  /** Clicking a line answers a "which runs next" question instead of jumping to it. */
+  guessing?: boolean;
 }
 
 interface LineProps {
@@ -117,11 +126,12 @@ interface LineProps {
   values: string;
   current: boolean;
   previous: boolean;
+  guessing: boolean;
   onJump(line: number): void;
 }
 
 const CodeLine = memo(
-  function CodeLine({ n, text, vars, current, previous, onJump }: LineProps) {
+  function CodeLine({ n, text, vars, current, previous, guessing, onJump }: LineProps) {
     const cls = ["code-line", current && "is-current", previous && "is-prev"]
       .filter(Boolean)
       .join(" ");
@@ -130,7 +140,13 @@ const CodeLine = memo(
         className={cls}
         aria-current={current ? "step" : undefined}
         onClick={() => onJump(n)}
-        title="Jump to the next time this line runs"
+        title={guessing ? "Guess that this line runs next" : "Jump to the next time this line runs"}
+        {...(guessing && {
+          role: "button",
+          tabIndex: 0,
+          "aria-label": `Line ${n}`,
+          onKeyDown: (e: KeyboardEvent) => (e.key === "Enter" || e.key === " ") && onJump(n),
+        })}
       >
         <span className="gutter">{n}</span>
         <span className="marker" aria-hidden>
@@ -144,10 +160,11 @@ const CodeLine = memo(
     a.text === b.text &&
     a.values === b.values &&
     a.current === b.current &&
-    a.previous === b.previous,
+    a.previous === b.previous &&
+    a.guessing === b.guessing,
 );
 
-export function CodePane({ source, frame, prevLine, onJumpToLine }: Props) {
+export function CodePane({ source, frame, prevLine, onJumpToLine, guessing = false }: Props) {
   const vars = frame?.vars ?? {};
   // A stable callback, so that a new one on each step does not re-render every line.
   const jump = useRef(onJumpToLine);
@@ -156,7 +173,7 @@ export function CodePane({ source, frame, prevLine, onJumpToLine }: Props) {
   });
   const onJump = useCallback((line: number) => jump.current(line), []);
   return (
-    <pre className="code" aria-label="Algorithm source">
+    <pre className={`code${guessing ? " is-guessing" : ""}`} aria-label="Algorithm source">
       {source.split("\n").map((text, i) => {
         const n = i + 1;
         const current = frame?.line === n;
@@ -173,6 +190,7 @@ export function CodePane({ source, frame, prevLine, onJumpToLine }: Props) {
             values={values}
             current={current}
             previous={!current && prevLine === n}
+            guessing={guessing}
             onJump={onJump}
           />
         );

@@ -4,6 +4,7 @@ import { TableOfContents } from "./components/TableOfContents";
 import { useLoaded } from "./hooks/useLoaded";
 import { PracticePage } from "./pages/PracticePage";
 import { useProgress } from "./hooks/useProgress";
+import { useReviews } from "./hooks/useReviews";
 import { hrefFor, useRoute } from "./hooks/useRoute";
 import { RoadmapPage } from "./pages/RoadmapPage";
 import { useTrack } from "./tracks";
@@ -29,6 +30,11 @@ const loading = (
 export default function App() {
   const [route, go] = useRoute();
   const { solved, toggle, reset } = useProgress();
+  const { reset: resetReviews } = useReviews();
+  const resetAll = useCallback(() => {
+    reset();
+    resetReviews();
+  }, [reset, resetReviews]);
   const [tocOpen, setTocOpen] = useState(false);
   const [highlight, setHighlight] = useState<string | null>(null);
   const closeToc = useCallback(() => setTocOpen(false), []);
@@ -159,7 +165,7 @@ export default function App() {
                   track={track}
                   solved={solved}
                   onToggle={toggle}
-                  onReset={reset}
+                  onReset={resetAll}
                   highlight={highlight}
                   onRandom={pickRandom}
                 />

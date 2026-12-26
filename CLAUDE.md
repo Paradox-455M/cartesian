@@ -43,7 +43,7 @@ This directory is its own git repository. Do not stage, commit or clean unless a
 - `content/problems.ts`: LeetCode problems per chapter; an algorithm's `leetcode` slug must be in its chapter's list
 - `engine/registry.ts`: every algorithm
 
-Routing is hash-based with no router library: `#/`, `#/practice`, `#/chapter/N`, the same under `#/hld`, `#/lld` likewise, plus `/question/<slug>` under both. Progress is in localStorage (`hooks/useProgress.ts`, versioned key) and shared by both tracks: DSA keys are the LeetCode slug, HLD keys are `hld:<slug>`, LLD keys `lld:<slug>`. Streaks and "Reset progress" cover all tracks.
+Routing is hash-based with no router library: `#/`, `#/practice`, `#/chapter/N`, the same under `#/hld`, `#/lld` likewise, plus `/question/<slug>` under both. Progress is in localStorage (`hooks/useProgress.ts`, versioned key) and shared by both tracks: DSA keys are the LeetCode slug, HLD keys are `hld:<slug>`, LLD keys `lld:<slug>`. Streaks and "Reset progress" cover all tracks. Review history is a second key (`hooks/useReviews.ts`); both go through `hooks/store.ts`.
 
 ## HLD track (`src/hld/`)
 
