@@ -2443,3 +2443,31 @@ a {
   fill: var(--ok);
   stroke: var(--ok);
 }
+
+.sql-editor textarea {
+  box-sizing: border-box;
+  width: 100%;
+  resize: vertical;
+  padding: 12px;
+  font:
+    14px/1.5 "IBM Plex Mono",
+    monospace;
+  color: inherit;
+  background: transparent;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+}
+
+.sql-editor .question-actions {
+  align-items: center;
+}
+
+.sql-verdict,
+.sql-error {
+  font-weight: 600;
+}
+
+.sql-error {
+  font-family: "IBM Plex Mono", monospace;
+  white-space: pre-wrap;
+}

@@ -33,3 +33,6 @@ The audit covered the source, dependencies, the public repository and its settin
 - `style-src` allows `'unsafe-inline'` because Mermaid injects `<style>` into its SVG.
 - A new third-party script, font or API must be added to the policy in `vercel.json`, or the browser
   will block it.
+- The SQL editor on database query problems added `'wasm-unsafe-eval'` to `script-src`, which lets
+  the page compile WebAssembly (SQLite). It does not allow `eval` of JavaScript. Typed SQL runs on
+  an in-memory database in a Web Worker on the learner's own machine and is not stored or sent.

@@ -222,3 +222,28 @@ test("the B-tree grows and an index problem shows its query plans", async ({ pag
   await page.getByRole("button", { name: "Query plans Reveal" }).click();
   await expect(page.getByText("SQLite has to read every row.")).toBeVisible();
 });
+
+test("runs a typed query and says whether it is right", async ({ page }) => {
+  await page.goto("/#/db/question/overdue-invoices");
+  const box = page.getByRole("textbox", { name: "Your SQL" });
+  const run = page.getByRole("button", { name: "Run query" });
+
+  await box.fill("SELEC 1");
+  await run.click();
+  await expect(page.locator(".sql-error")).toContainText("syntax error");
+
+  await box.fill("SELECT 1");
+  await run.click();
+  await expect(page.locator(".sql-verdict")).toContainText("Not the expected result");
+
+  await box.fill(
+    "WITH RECURSIVE n(x) AS (SELECT 1 UNION ALL SELECT x + 1 FROM n) SELECT COUNT(*) FROM n",
+  );
+  await run.click();
+  await expect(page.locator(".sql-error")).toContainText("Stopped after 3 seconds");
+
+  await page.getByRole("button", { name: /Reveal solution/ }).click();
+  await box.fill(await page.locator("pre.diagram-source").innerText());
+  await box.press("ControlOrMeta+Enter");
+  await expect(page.locator(".sql-verdict")).toContainText("Correct");
+});

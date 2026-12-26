@@ -1,6 +1,7 @@
 import { defineConfig, type Plugin } from "vite";
 import react from "@vitejs/plugin-react";
 import { VitePWA } from "vite-plugin-pwa";
+import vercel from "./vercel.json";
 
 /** Script files the app itself uses: everything reachable from the entry without the diagram library. */
 const appFiles = new Set<string>();
@@ -28,6 +29,10 @@ function findAppFiles(): Plugin {
 }
 
 export default defineConfig({
+  // The preview server sends the live site's headers, so the browser tests run under its CSP.
+  preview: {
+    headers: Object.fromEntries(vercel.headers[0].headers.map((h) => [h.key, h.value])),
+  },
   plugins: [
     react(),
     findAppFiles(),

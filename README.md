@@ -34,6 +34,7 @@ Switch between the four tracks with `DSA | HLD | LLD | DB` in the header.
 
 **DB** (databases) has 12 chapters: SQL, keys and modelling, indexes, query plans, transactions,
 locking and recovery. Each has two playback sessions, two worked problems and interview questions.
+On the query problems you can write your own SQL and run it in the browser.
 
 Every track has a roadmap, progress tracking and streaks.
 

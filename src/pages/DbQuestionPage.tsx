@@ -2,6 +2,7 @@ import { useEffect } from "react";
 import { Rich } from "../components/LessonView";
 import { MermaidView, warmDiagram } from "../components/MermaidView";
 import { MissingQuestion, QuestionShell } from "../components/QuestionShell";
+import { SqlEditor } from "../components/SqlEditor";
 import { TablesView } from "../components/TablesView";
 import { dbChapters } from "../db/chapters";
 import { questions } from "../db/questions";
@@ -135,7 +136,16 @@ export function DbQuestionPage({ slug, solved, onToggle }: Props) {
       track="db"
       question={q}
       chapterTitle={dbChapters[q.chapter - 1].title}
-      intro={"tables" in q ? <TablesView tables={q.tables} /> : undefined}
+      intro={
+        "tables" in q ? (
+          <>
+            <div className="lesson">
+              <TablesView tables={q.tables} />
+            </div>
+            <SqlEditor key={q.slug} question={q} />
+          </>
+        ) : undefined
+      }
       sections={"ddl" in q ? schemaParts(q) : queryParts(q)}
       solved={solved}
       onToggle={onToggle}
