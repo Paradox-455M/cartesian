@@ -1,6 +1,8 @@
 node_modules
 dist
 *.tsbuildinfo
+test-results
+playwright-report
 .DS_Store
 
 # local research notes and third-party captures

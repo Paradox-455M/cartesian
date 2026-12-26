@@ -67,6 +67,7 @@ plus `#/hld/question/<slug>`.
 ## Development
 
 ```bash
+npm run test:e2e   # browser checks; build first, and once: npx playwright install chromium
 npm test            # correctness and content tests
 npm run typecheck
 npm run format      # Prettier

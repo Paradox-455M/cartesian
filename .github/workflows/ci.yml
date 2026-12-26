@@ -21,3 +21,5 @@ jobs:
       - run: npm run typecheck
       - run: npm test # also runs the displayed Python with the runner's python3
       - run: npm run build
+      - run: npx playwright install --with-deps chromium
+      - run: npm run test:e2e

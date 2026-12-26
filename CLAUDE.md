@@ -8,7 +8,8 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 ```bash
 npm run dev          # http://localhost:5173
-npm test             # vitest run
+npm test             # vitest run src
+npm run test:e2e     # browser smoke test; needs a build and `npx playwright install chromium`
 npm run typecheck
 npm run format       # Prettier, 100 columns
 npm run build        # tsc -b && vite build
