@@ -19,7 +19,7 @@ Behaviour that differs between databases, checked in December 2026:
 Chapters 4 to 6, checked against the PostgreSQL and SQLite manuals: CTE inlining since PostgreSQL 12
 and `MATERIALIZED`, the default window frame including ties, the unused column list in `EXISTS`, and
 a multi-row scalar subquery (an error in PostgreSQL, the first row in SQLite). The schema problems'
-constraints are exercised in SQLite only.
+constraints are exercised in SQLite and, except those marked `sqliteOnly`, in PostgreSQL.
 
 Chapters 7 to 9: each index claim in a problem is confirmed with `EXPLAIN QUERY PLAN` in SQLite, not
 in PostgreSQL or MySQL. Checked in the PostgreSQL manual: `EXPLAIN ANALYZE` executes the query,

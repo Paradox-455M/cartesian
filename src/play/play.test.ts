@@ -79,4 +79,15 @@ describe("spot the bug", () => {
     expect(got({})).toEqual([]);
     expect(got({ "bug:x-1": { xp: 15, day: "2026-03-01" } })).toEqual(["Bug spotter", "Sharp eye"]);
   });
+
+  it("gives All-rounder only for all four tracks", () => {
+    const has = (keys: string[]) =>
+      badges(
+        { awards: {}, interviews: [] },
+        Object.fromEntries(keys.map((k) => [k, "2026-03-01"])),
+        0,
+      ).some((b) => b.name === "All-rounder" && b.got);
+    expect(has(["two-sum", "hld:a", "lld:a"])).toBe(false);
+    expect(has(["two-sum", "hld:a", "lld:a", "db:a"])).toBe(true);
+  });
 });

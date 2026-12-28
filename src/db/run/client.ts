@@ -2,21 +2,18 @@ import type { Data } from "../types";
 import type { Outcome } from "./engine";
 
 const LIMIT_MS = 3000;
-/** For downloading SQLite, which a stalled connection would otherwise never end. */
-const LOAD_MS = 30_000;
+/** After this long the download of SQLite is reported as slow, but left to finish. */
+const SLOW_MS = 30_000;
 let idle: Worker | undefined;
 
 const start = () => new Worker(new URL("./worker.ts", import.meta.url), { type: "module" });
 
 /** One query at a time. A query that runs too long takes its worker down with it. */
-export function runInWorker(tables: Data[], sql: string): Promise<Outcome> {
+export function runInWorker(tables: Data[], sql: string, onSlow: () => void): Promise<Outcome> {
   const worker = idle ?? start();
   idle = undefined;
   return new Promise((resolve) => {
-    let timer: number | undefined = window.setTimeout(
-      () => finish({ error: "SQLite is taking too long to load. Check your connection." }, false),
-      LOAD_MS,
-    );
+    let timer = window.setTimeout(onSlow, SLOW_MS);
     const finish = (outcome: Outcome, reuse: boolean) => {
       clearTimeout(timer);
       if (reuse && !idle) idle = worker;

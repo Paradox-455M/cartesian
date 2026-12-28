@@ -24,11 +24,12 @@ export function badges(game: Game, solved: Solved, bestStreak: number) {
     { name: "Second look", how: "Pass a review", got: count("review:") > 0 },
     {
       name: "All-rounder",
-      how: "Solve something in DSA, HLD and LLD",
+      how: "Solve something in DSA, HLD, LLD and DB",
       got: [
         done.some((k) => !k.includes(":")),
         done.some((k) => k.startsWith("hld:")),
         done.some((k) => k.startsWith("lld:")),
+        done.some((k) => k.startsWith("db:")),
       ].every(Boolean),
     },
     { name: "Level 5", how: "Reach level 5", got: levelFor(totalXp(game)).level >= 5 },

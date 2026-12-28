@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { runInWorker } from "../db/run/client";
 import { judge, MAX_ROWS, type Outcome, type Verdict } from "../db/run/engine";
 import type { QueryProblem } from "../db/types";
@@ -15,11 +15,16 @@ export function SqlEditor({ question: q }: { question: QueryProblem }) {
   const [sql, setSql] = useState("");
   const [outcome, setOutcome] = useState<Outcome>();
   const [running, setRunning] = useState(false);
+  const [slow, setSlow] = useState(false);
+  // What is in the box now, so that a verdict never lands under a query it was not for.
+  const latest = useRef(sql);
 
   const run = async () => {
     if (running || !sql.trim()) return;
     setRunning(true);
-    setOutcome(await runInWorker(q.tables, sql));
+    const result = await runInWorker(q.tables, sql, () => setSlow(true));
+    if (latest.current === sql) setOutcome(result);
+    setSlow(false);
     setRunning(false);
   };
 
@@ -35,13 +40,12 @@ export function SqlEditor({ question: q }: { question: QueryProblem }) {
         value={sql}
         rows={8}
         spellCheck={false}
-        // Or a verdict could land under a query it was not for.
-        readOnly={running}
         autoCapitalize="off"
         autoComplete="off"
         autoCorrect="off"
         placeholder="SELECT ..."
         onChange={(e) => {
+          latest.current = e.target.value;
           setSql(e.target.value);
           setOutcome(undefined);
         }}
@@ -59,6 +63,11 @@ export function SqlEditor({ question: q }: { question: QueryProblem }) {
         <span className="muted">Ctrl or ⌘ + Enter</span>
       </div>
       <div aria-live="polite">
+        {slow && (
+          <p className="muted">
+            SQLite is still downloading on a slow connection. If nothing happens, reload the page.
+          </p>
+        )}
         {outcome &&
           ("error" in outcome ? (
             <p className="sql-error">{outcome.error}</p>

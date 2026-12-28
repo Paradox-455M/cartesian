@@ -268,3 +268,35 @@ test("a database design interview is scored and linked from its history", async 
     /issues\/new\?title=Mistake/,
   );
 });
+
+test.describe("on a slow connection", () => {
+  // The service worker would answer for the network and skip the delay.
+  test.use({ serviceWorkers: "block" });
+
+  test("the query stays editable while SQLite downloads", async ({ page }) => {
+    let release = () => {};
+    const held = new Promise<void>((resolve) => (release = resolve));
+    await page.route("**/*.wasm", async (route) => {
+      await held;
+      await route.continue();
+    });
+    await page.clock.install();
+    await page.goto("/#/db/question/overdue-invoices");
+    const box = page.getByRole("textbox", { name: "Your SQL" });
+
+    await box.fill("SELEC 1");
+    await page.getByRole("button", { name: "Run query" }).click();
+    await page.clock.fastForward(30_000);
+    await expect(page.getByText("still downloading")).toBeVisible();
+    await box.fill("SELECT 1");
+    release();
+
+    // The result for the old text is dropped, and the new text runs.
+    const run = page.getByRole("button", { name: "Run query" });
+    await expect(run).toBeEnabled();
+    await expect(page.getByText("still downloading")).toBeHidden();
+    await expect(page.locator(".sql-error")).toBeHidden();
+    await run.click();
+    await expect(page.locator(".sql-verdict")).toContainText("Not the expected result");
+  });
+});
