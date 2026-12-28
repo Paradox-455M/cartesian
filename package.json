@@ -11,14 +11,14 @@
     "test": "vitest run src",
     "test:dialects": "DB_DIALECTS=1 vitest run src/db/dialects.test.ts",
     "test:e2e": "playwright test",
-    "format": "prettier --write src e2e index.html vite.config.ts playwright.config.ts",
-    "format:check": "prettier --check src e2e index.html vite.config.ts playwright.config.ts"
+    "diagrams": "node scripts/diagrams.mjs",
+    "format": "prettier --write src e2e scripts index.html vite.config.ts playwright.config.ts",
+    "format:check": "prettier --check src e2e scripts index.html vite.config.ts playwright.config.ts"
   },
   "dependencies": {
     "@fontsource-variable/inter": "^6.0.0",
     "@fontsource/ibm-plex-mono": "^6.0.0",
     "@fontsource/instrument-serif": "^6.0.0",
-    "mermaid": "^13.0.0",
     "react": "^19.3.1",
     "react-dom": "^19.3.1",
     "sql.js": "^1.17.0"
@@ -30,6 +30,7 @@
     "@types/react-dom": "^19.3.0",
     "@types/sql.js": "^1.16.1",
     "@vitejs/plugin-react": "^6.4.0",
+    "mermaid": "^13.0.0",
     "prettier": "^3.10.3",
     "typescript": "^7.1.2",
     "vite": "^8.3.4",

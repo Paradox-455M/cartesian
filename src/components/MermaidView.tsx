@@ -1,42 +1,30 @@
 import { useEffect, useRef, useState } from "react";
+import { diagramKey } from "../diagrams/key";
 import { mermaidLiveUrl } from "../hld/mermaid";
 
 const darkQuery = () => window.matchMedia("(prefers-color-scheme: dark)");
-let renders = 0;
 
-async function draw(source: string) {
-  // Mermaid is large, so it is downloaded only once a diagram is actually shown.
-  const { default: mermaid } = await import("mermaid");
-  const css = getComputedStyle(document.documentElement);
-  const v = (name: string) => css.getPropertyValue(name).trim();
-  mermaid.initialize({
-    startOnLoad: false,
-    securityLevel: "strict",
-    theme: "base",
-    fontFamily: v("--sans"),
-    themeVariables: {
-      darkMode: darkQuery().matches,
-      background: v("--panel"),
-      primaryColor: v("--panel"),
-      primaryTextColor: v("--ink"),
-      primaryBorderColor: v("--line"),
-      lineColor: v("--muted"),
-      textColor: v("--ink"),
-      edgeLabelBackground: v("--panel"),
-      fontSize: "14px",
-    },
-  });
-  return (await mermaid.render(`mermaid-${++renders}`, source)).svg;
-}
+/** The drawings made by `npm run diagrams`: each is downloaded only when it is shown. */
+const files = import.meta.glob<string>("../diagrams/svg/*.svg", {
+  query: "?url&no-inline",
+  import: "default",
+  eager: true,
+});
 
-/** Drawings by colour scheme and source, so a diagram warmed up earlier appears at once. */
+/** Downloads by diagram, so a diagram warmed up earlier appears at once. */
 const drawings = new Map<string, Promise<string>>();
 
+async function download(url: string) {
+  const response = await fetch(url);
+  if (!response.ok) throw new Error(`${response.status}`);
+  return response.text();
+}
+
 function drawing(source: string, dark: boolean) {
-  const key = `${dark}\n${source}`;
+  const key = diagramKey(source, dark);
   let svg = drawings.get(key);
   if (!svg) {
-    svg = draw(source);
+    svg = download(files[`../diagrams/svg/${key}.svg`]);
     drawings.set(key, svg);
     svg.catch(() => drawings.delete(key)); // try again next time
   }
@@ -44,7 +32,7 @@ function drawing(source: string, dark: boolean) {
 }
 
 /**
- * Draws a diagram ahead of time, while the browser is idle, unless the visitor is saving data.
+ * Fetches a diagram ahead of time, while the browser is idle, unless the visitor is saving data.
  * Returns a function that cancels it if it has not started.
  */
 export function warmDiagram(source: string, darkSource = source) {
@@ -162,13 +150,13 @@ export function MermaidView({ source, darkSource = source, label }: Props) {
       </div>
       {state === "loading" && (
         <p className="muted" role="status">
-          Drawing diagram…
+          Loading diagram…
         </p>
       )}
       {state === "failed" && (
         <>
           <p className="muted" role="alert">
-            The diagram could not be drawn. Here is its source.
+            The diagram could not be loaded. Here is its source.
           </p>
           <pre className="diagram-source">{source}</pre>
         </>

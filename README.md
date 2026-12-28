@@ -59,7 +59,7 @@ The practice page lists what is due; "Forgot" starts the intervals again.
 the daily challenge, passed reviews and timed mock interviews you score yourself. Levels, a daily goal and badges, all saved in your browser.
 
 **Offline.** Install it from the browser like an app. After one visit, lessons, playback and
-questions work without a connection; each kind of diagram does once you have seen it online.
+questions work without a connection; a diagram does once you have seen it online.
 
 ## How it works
 

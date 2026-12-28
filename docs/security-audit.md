@@ -19,7 +19,8 @@ The audit covered the source, dependencies, the public repository and its settin
 - `npm audit`: no known vulnerabilities at the time of the audit.
 - No secrets or tokens in the published files.
 - External links that open a new tab use `rel="noreferrer"`.
-- `MermaidView` sets `innerHTML` only from diagrams built into the app, with `securityLevel: "strict"`.
+- `MermaidView` sets `innerHTML` only from the diagram files built into the app, which
+  `npm run diagrams` draws with `securityLevel: "strict"`.
 - Hash routes are matched by strict patterns.
 - Editable inputs are limited in length and range, so a trace cannot grow without bound.
 
@@ -28,7 +29,7 @@ The audit covered the source, dependencies, the public repository and its settin
 - The four moderate `npm audit` findings (`glob` and `minimatch`, via `vite-plugin-pwa`) are gone:
   the plugin was replaced by `src/offline/sw.js`. `npm audit` reports none.
 - The service worker caches same-origin files only, and pages are fetched from the network first.
-- `style-src` allows `'unsafe-inline'` because Mermaid injects `<style>` into its SVG.
+- `style-src` allows `'unsafe-inline'` because the SVG diagrams carry their own `<style>`.
 - A new third-party script, font or API must be added to the policy in `vercel.json`, or the browser
   will block it.
 - The SQL editor on database query problems added `'wasm-unsafe-eval'` to `script-src`, which lets

@@ -16,8 +16,7 @@ const PUBLIC = [
 
 /**
  * Writes sw.js from src/offline/sw.js, listing what to save on install: the page, styles, fonts
- * and every script reachable from the entry except the diagram library, which is saved when
- * first used.
+ * and every script reachable from the entry. Diagrams and SQLite are saved when first used.
  */
 function serviceWorker(): Plugin {
   return {
@@ -31,12 +30,7 @@ function serviceWorker(): Plugin {
         if (scripts.has(file) || chunk?.type !== "chunk") return;
         scripts.add(file);
         chunk.imports.forEach(visit);
-        for (const next of chunk.dynamicImports) {
-          const target = bundle[next];
-          if (target?.type === "chunk" && target.facadeModuleId?.includes("node_modules/mermaid"))
-            continue;
-          visit(next);
-        }
+        chunk.dynamicImports.forEach(visit);
       };
       for (const file of Object.values(bundle))
         if (file.type === "chunk" && file.isEntry) visit(file.fileName);

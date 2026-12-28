@@ -31,7 +31,7 @@ This directory is its own git repository. Do not stage, commit or clean unless a
 
 **Loading.** The roadmap does not download chapter code: `App` asks for the track, `ChapterPage` and the lesson text (`tracks/lessons.ts`) together, through `hooks/useLoaded.ts`. Chapters deliberately avoid `Suspense`, which delays showing content.
 
-**Offline** is our own service worker, `src/offline/sw.js`, filled in at build time by the `serviceWorker` plugin in `vite.config.ts`: pages are network-first, the app's own files are saved on install, and everything else under `/assets/` (mermaid, SQLite) is saved on first use. A new worker waits until old pages close.
+**Offline** is our own service worker, `src/offline/sw.js`, filled in at build time by the `serviceWorker` plugin in `vite.config.ts`: pages are network-first, the app's own files are saved on install, and everything else under `/assets/` (diagrams, SQLite) is saved on first use. A new worker waits until old pages close.
 
 **Security headers** are in `vercel.json`. The CSP allows only same-origin assets (fonts are self-hosted), so a new third-party resource must be added there.
 
@@ -53,7 +53,7 @@ A session ("scenario") is the same `Algorithm` object as in DSA: `source` is Pyt
 
 All 20 chapters are open. A new one needs `algorithmIds` in `chapters.ts`, a lesson, at least two questions and a higher `OPEN_CHAPTERS`; open chapters must be contiguous from 1, and `hld.test.ts` expects exactly two sessions and at least two questions each.
 
-**Question diagrams.** Every question has a brief solution (`src/hld/solutions*.ts`, keyed by slug; only `QuestionPage` imports them): overview, grouped diagram and request flow. `hld/mermaid.ts` turns it into Mermaid, and `MermaidView` imports `mermaid` dynamically. Keep it dynamic, since it is far larger than the rest of the app. Node ids must be letters only and not Mermaid keywords (`graph`, `end`, `class`…), which fail only at render time.
+**Question diagrams.** Every question has a brief solution (`src/hld/solutions*.ts`, keyed by slug; only `QuestionPage` imports them): overview, grouped diagram and request flow. `hld/mermaid.ts` turns it into Mermaid. Diagrams (HLD, LLD, DB) are drawn ahead of time: after changing one, run `npm run diagrams` and commit `src/diagrams/svg/` (a test fails otherwise; `-- --all` redraws everything after a Mermaid or theme change). App code must not import `mermaid`, which is far larger than the rest of the app. Node ids must be letters only and not Mermaid keywords (`graph`, `end`, `class`…), which fail only at render time.
 
 **HLD depth.** Longer lesson material is `Lesson.deepDive` (`hld/lessonDepth*.ts`); question deep dives are in `hld/deepDives*.ts`. All 20 chapters have both, enforced by `hld.test.ts`. What was checked against which source is in `docs/hld-review.md`.
 

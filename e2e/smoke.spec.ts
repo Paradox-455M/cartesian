@@ -41,10 +41,12 @@ for (const [track, path] of [
   });
 }
 
-test("a design question draws its diagram", async ({ page }) => {
+test("a design question shows its saved diagram", async ({ page }) => {
+  const saved = page.waitForResponse(/\/assets\/[^/]+\.svg$/);
   await page.goto("/#/hld/question/url-shortener");
   await page.getByRole("button", { name: /Reveal solution/ }).click();
-  await expect(page.locator(".diagram-canvas svg")).toBeVisible({ timeout: 20_000 });
+  await expect(page.locator(".diagram-canvas svg")).toBeVisible();
+  expect((await saved).ok()).toBe(true);
 });
 
 test("an LLD question draws its class diagram", async ({ page }) => {
