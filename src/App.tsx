@@ -1,5 +1,6 @@
 import { lazy, Suspense, useCallback, useEffect, useState } from "react";
 import { ErrorBoundary } from "./components/ErrorBoundary";
+import { PageViews } from "./components/PageViews";
 import { TableOfContents } from "./components/TableOfContents";
 import { useLoaded } from "./hooks/useLoaded";
 import { PracticePage } from "./pages/PracticePage";
@@ -266,6 +267,7 @@ export default function App() {
           Report it on GitHub
         </a>
       </footer>
+      <PageViews route={route} />
     </div>
   );
 }

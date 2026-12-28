@@ -30,6 +30,8 @@ The audit covered the source, dependencies, the public repository and its settin
   the plugin was replaced by `src/offline/sw.js`. `npm audit` reports none.
 - The service worker caches same-origin files only, and pages are fetched from the network first.
 - `style-src` allows `'unsafe-inline'` because the SVG diagrams carry their own `<style>`.
+- Vercel Web Analytics (`components/PageViews.tsx`) is served from the site's own `/_vercel/`
+  path, so the policy is unchanged. It reports the page visited, not progress or typed input.
 - A new third-party script, font or API must be added to the policy in `vercel.json`, or the browser
   will block it.
 - The SQL editor on database query problems added `'wasm-unsafe-eval'` to `script-src`, which lets

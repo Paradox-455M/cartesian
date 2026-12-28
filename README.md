@@ -61,6 +61,8 @@ the daily challenge, passed reviews and timed mock interviews you score yourself
 **Offline.** Install it from the browser like an app. After one visit, lessons, playback and
 questions work without a connection; a diagram does once you have seen it online.
 
+**Page views** are counted on the live site with Vercel Web Analytics. Your progress stays in your browser.
+
 ## How it works
 
 **Record, then replay.** Each algorithm is a hand-instrumented TypeScript twin of the Python shown on screen.

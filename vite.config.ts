@@ -62,4 +62,6 @@ export default defineConfig({
     headers: Object.fromEntries(vercel.headers[0].headers.map((h) => [h.key, h.value])),
   },
   plugins: [react(), serviceWorker()],
+  // Vercel sets VERCEL while building; see components/PageViews.tsx.
+  define: { "import.meta.env.VERCEL": JSON.stringify(!!process.env.VERCEL) },
 });
