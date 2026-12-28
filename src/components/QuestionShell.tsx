@@ -6,7 +6,7 @@ import { clearStartTime, ScoreForm, Timer, useStartTime } from "./Interview";
 import { Rich } from "./LessonView";
 import { DifficultyTag } from "./ProblemList";
 
-type QuestionTrack = "hld" | "lld" | "db";
+type QuestionTrack = "dsa" | "hld" | "lld" | "db";
 
 export function MissingQuestion({ track }: { track: QuestionTrack }) {
   return (
@@ -31,6 +31,8 @@ interface Props {
   sections: { title: string; body(): ReactNode }[];
   solved: Solved;
   onToggle(key: string): void;
+  /** Where "solved" is stored, if not under `<track>:<slug>`. DSA uses the LeetCode slug alone. */
+  progressKey?: string;
   /** A mock interview: a clock runs and the answer stays hidden until it is finished. */
   mock?: boolean;
   /** Material to read before answering, shown under the prompt. */
@@ -47,9 +49,10 @@ export function QuestionShell({
   onToggle,
   mock = false,
   intro,
+  progressKey,
 }: Props) {
   const [shown, setShown] = useState<string[]>([]);
-  const key = `${track}:${q.slug}`;
+  const key = progressKey ?? `${track}:${q.slug}`;
   const done = !!solved[key];
   const all = shown.length === sections.length;
   const start = useStartTime(key, mock);

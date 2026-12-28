@@ -1536,6 +1536,9 @@ a {
 .problem-title:hover {
   color: var(--accent);
 }
+.solution-link {
+  font-size: 13px;
+}
 .pid {
   font: 13px var(--mono);
   color: var(--muted);

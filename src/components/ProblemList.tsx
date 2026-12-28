@@ -45,6 +45,15 @@ export function ProblemList({ items, solved, onToggle, highlight }: Props) {
                 </span>
               )}
             </a>
+            {p.solutionHref && (
+              <a
+                className="solution-link"
+                href={p.solutionHref}
+                aria-label={`Solution: ${p.title}`}
+              >
+                Solution
+              </a>
+            )}
             <DifficultyTag d={p.difficulty} />
           </li>
         );

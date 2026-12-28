@@ -1,6 +1,8 @@
 import { chapters } from "../content/chapters";
 import { leetcodeUrl, problemBySlug, problems } from "../content/problems";
+import { solvedSlugs } from "../content/solutions/slugs";
 import { algorithmById } from "../engine/registry";
+import { hrefFor } from "../hooks/useRoute";
 import { OPEN } from "./counts";
 import { uniqueItems, type Track } from "./types";
 
@@ -21,6 +23,9 @@ export const dsa: Track = {
     difficulty: p.difficulty,
     href: leetcodeUrl(p.slug),
     external: true,
+    solutionHref: solvedSlugs.has(p.slug)
+      ? hrefFor({ track: "dsa", page: "question", slug: p.slug })
+      : undefined,
   })),
   text: {
     roadmapIntro:

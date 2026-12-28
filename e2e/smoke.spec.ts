@@ -302,3 +302,24 @@ test.describe("on a slow connection", () => {
     await expect(page.locator(".sql-verdict")).toContainText("Not the expected result");
   });
 });
+
+test("a DSA problem reveals its solution and is marked solved", async ({ page }) => {
+  await page.goto("/#/chapter/1");
+  await expect(page.getByRole("heading", { name: "How it works" })).toBeVisible();
+  await page.getByRole("link", { name: "Solution: Contains Duplicate" }).click();
+  await expect(page.getByRole("heading", { name: "Contains Duplicate" })).toBeVisible();
+  await page.getByRole("button", { name: "Reveal all" }).click();
+  await expect(page.getByText("def has_duplicate(nums):").first()).toBeVisible();
+  await page.getByRole("button", { name: "Mark solved" }).click();
+
+  // The tick on the practice list is the same one.
+  await page.goto("/#/practice");
+  await expect(
+    page.getByRole("checkbox", { name: "Mark Contains Duplicate as solved" }),
+  ).toBeChecked();
+
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto("/#/question/minimum-window-substring");
+  await page.getByRole("button", { name: "Reveal all" }).click();
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(390);
+});

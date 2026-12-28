@@ -16,6 +16,8 @@ export interface PracticeItem {
   difficulty: Difficulty;
   href: string;
   external: boolean;
+  /** Our own worked solution, for an external problem that has one. */
+  solutionHref?: string;
 }
 
 export interface Track {

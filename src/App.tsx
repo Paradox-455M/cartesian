@@ -20,6 +20,9 @@ const LldQuestionPage = lazy(() =>
 const DbQuestionPage = lazy(() =>
   import("./pages/DbQuestionPage").then((m) => ({ default: m.DbQuestionPage })),
 );
+const DsaQuestionPage = lazy(() =>
+  import("./pages/DsaQuestionPage").then((m) => ({ default: m.DsaQuestionPage })),
+);
 const PlayPage = lazy(() => import("./pages/PlayPage").then((m) => ({ default: m.PlayPage })));
 /** Carries the HLD questions, so it is downloaded with that track rather than up front. */
 const QuestionPage = lazy(() =>
@@ -68,7 +71,8 @@ export default function App() {
       : route.page === "play"
         ? "Play"
         : route.page === "question"
-          ? track?.items.find((p) => p.key === `${id}:${route.slug}`)?.title
+          ? track?.items.find((p) => p.key === (id === "dsa" ? route.slug : `${id}:${route.slug}`))
+              ?.title
           : route.page === "practice"
             ? `${id.toUpperCase()} practice`
             : `${id.toUpperCase()} roadmap`;
@@ -210,7 +214,14 @@ export default function App() {
                 />
               )}
               {route.page === "question" &&
-                (route.track === "db" ? (
+                (route.track === "dsa" ? (
+                  <DsaQuestionPage
+                    key={route.slug}
+                    slug={route.slug}
+                    solved={solved}
+                    onToggle={toggle}
+                  />
+                ) : route.track === "db" ? (
                   <DbQuestionPage
                     key={route.slug}
                     mock={route.mock}
