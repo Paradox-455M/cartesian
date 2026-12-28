@@ -2,6 +2,7 @@ import { expect, test as base } from "@playwright/test";
 import { lldChapters } from "../src/lld/chapters";
 import { questions } from "../src/lld/questions";
 import { OPEN } from "../src/tracks/counts";
+import { solvedSlugs } from "../src/content/solutions/slugs";
 
 /** Every test also fails on a console error or an uncaught exception. */
 const test = base.extend<{ consoleErrors: void }>({
@@ -317,9 +318,15 @@ test("a DSA problem reveals its solution and is marked solved", async ({ page })
   await expect(
     page.getByRole("checkbox", { name: "Mark Contains Duplicate as solved" }),
   ).toBeChecked();
+});
 
+test("every worked DSA problem fits a phone screen", async ({ page }) => {
+  test.setTimeout(120_000);
   await page.setViewportSize({ width: 390, height: 844 });
-  await page.goto("/#/question/minimum-window-substring");
-  await page.getByRole("button", { name: "Reveal all" }).click();
-  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(390);
+  for (const slug of solvedSlugs) {
+    await page.goto(`/#/question/${slug}`);
+    await page.getByRole("button", { name: "Reveal all" }).click();
+    const width = await page.evaluate(() => document.documentElement.scrollWidth);
+    expect(width, slug).toBeLessThanOrEqual(390);
+  }
 });

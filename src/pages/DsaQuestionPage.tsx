@@ -96,7 +96,10 @@ export function DsaQuestionPage({ slug, solved, onToggle }: Props) {
         difficulty: problem.difficulty,
         prompt: q.prompt,
         sources: [
-          { title: `Solve it on LeetCode (${problem.id}) and submit`, url: leetcodeUrl(slug) },
+          {
+            title: `Solve it on LeetCode (${problem.id}) and submit (its function names may differ)`,
+            url: leetcodeUrl(slug),
+          },
         ],
       }}
       chapterTitle={chapters[q.chapter - 1].title}

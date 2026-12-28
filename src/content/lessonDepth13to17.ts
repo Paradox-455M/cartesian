@@ -69,13 +69,13 @@ export const depth13to17: Record<number, LessonDepth> = {
       columns: ["Need", "Structure", "Cost"],
       rows: [
         ["smallest, repeatedly", "min-heap", "O(log n) per removal"],
-        ["largest in `heapq`", "push negated values", "same"],
+        ["largest in `heapq`", "push negated values (3.14 adds `heappush_max`)", "same"],
         ["top k of n", "min-heap of size k", "O(n log k)"],
         ["merge k sorted lists", "heap of the k heads", "O(N log k)"],
         [
           "find any value or iterate in order",
           "not a heap: sorted structure",
-          "heaps cannot search",
+          "searching a heap is O(n)",
         ],
       ],
     },

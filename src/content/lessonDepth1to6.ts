@@ -22,7 +22,7 @@ export const depth1to6: Record<number, LessonDepth> = {
     compare: {
       columns: ["Input size", "Time that usually fits", "Typical technique"],
       rows: [
-        ["n ≤ 12", "O(n!)", "try every ordering"],
+        ["n ≤ 10", "O(n!)", "try every ordering"],
         ["n ≤ 20", "O(2ⁿ)", "subsets, backtracking, bitmask DP"],
         ["n ≤ 500", "O(n³)", "DP over pairs with a split point"],
         ["n ≤ 5 000", "O(n²)", "nested loops, 2D DP"],
@@ -304,8 +304,8 @@ export const depth1to6: Record<number, LessonDepth> = {
         a: "Moving the left edge must be irreversible: once a start position cannot improve the answer, it never will. State why before using the technique.",
       },
       {
-        q: "Are `é` and `é` always equal?",
-        a: "Not necessarily: one may be a single code point and the other `e` plus a combining accent. Normalise text before comparing.",
+        q: "Can two strings that both look like `é` be unequal?",
+        a: "Yes: one may be the single code point U+00E9 and the other `e` followed by the combining accent U+0301. Normalise text before comparing.",
       },
     ],
   },

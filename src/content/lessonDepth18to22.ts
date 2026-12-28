@@ -40,7 +40,7 @@ export const depth18to22: Record<number, LessonDepth> = {
       },
       {
         q: "What is A*?",
-        a: "Dijkstra ordered by cost so far plus an estimate of the cost remaining. With an estimate that never overstates, the answer stays optimal and fewer nodes are explored.",
+        a: "Dijkstra ordered by cost so far plus an estimate of the cost remaining. With an estimate that never overstates, and is also consistent if settled nodes are not reopened, the answer stays optimal and fewer nodes are explored.",
       },
       {
         q: "Path that minimises the largest single step?",
@@ -226,7 +226,7 @@ export const depth18to22: Record<number, LessonDepth> = {
       },
       {
         q: "Add two numbers without `+`.",
-        a: "`a ^ b` is the sum without carries and `(a & b) << 1` the carries; repeat until there is no carry.",
+        a: "`a ^ b` is the sum without carries and `(a & b) << 1` the carries; repeat until there is no carry. In Python, mask to 32 bits each round, or some negative inputs never finish.",
       },
       {
         q: "What is a bitmask DP?",

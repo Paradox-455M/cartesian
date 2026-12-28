@@ -32,7 +32,7 @@ export const chapters1to6: DsaSolution[] = [
       },
       {
         name: "Sort, then look at neighbours",
-        idea: "Sorting puts equal values side by side, so one pass over neighbouring pairs finds them. A good answer when memory matters and you may reorder the input in place.",
+        idea: "Sorting puts equal values side by side, so one pass over neighbouring pairs finds them. Worth knowing for when hashing is ruled out.",
         code: `def has_duplicate(nums):
     ordered = sorted(nums)
     return any(a == b for a, b in zip(ordered, ordered[1:]))`,
@@ -696,7 +696,7 @@ def group_anagrams(words):
                     break
         done.append([start, end])
     return sorted(done)`,
-        time: "O(n³) in the worst case",
+        time: "O(n²) in the worst case",
         space: "O(n)",
       },
       {
@@ -757,7 +757,7 @@ def group_anagrams(words):
       },
       {
         name: "Count, then overwrite",
-        idea: "Count each value in one pass and write them back in a second. Simple and linear, but it makes two passes and cannot move records that carry other data.",
+        idea: "Count each value, then write them back. Simple and linear, but it reads the list more than once and cannot move records that carry other data.",
         code: `def sort_colors(nums):
     i = 0
     for value, count in enumerate([nums.count(0), nums.count(1), nums.count(2)]):
@@ -808,7 +808,7 @@ def group_anagrams(words):
     slug: "longest-substring-without-repeating-characters",
     prompt:
       "Return the length of the longest **contiguous** piece of a string with no character twice.",
-    constraints: ["0 ≤ length ≤ 50 000", "Letters, digits, symbols and spaces."],
+    constraints: ["0 ≤ length ≤ 100 000", "Letters, digits, symbols and spaces."],
     call: "longest",
     params: ["s"],
     cases: [
@@ -828,10 +828,10 @@ def group_anagrams(words):
     best = 0
     for i in range(len(s)):
         seen = set()
-        for ch in s[i:]:
-            if ch in seen:
+        for j in range(i, len(s)):
+            if s[j] in seen:
                 break
-            seen.add(ch)
+            seen.add(s[j])
         best = max(best, len(seen))
     return best`,
         time: "O(n · min(n, alphabet))",
@@ -916,7 +916,7 @@ def min_window(s, t):
                 return s[i : i + size]
     return ""`,
         time: "O(n³) in the worst case",
-        space: "O(alphabet)",
+        space: "O(n) for each window copied",
       },
       {
         name: "Sliding window with a missing count",
@@ -927,7 +927,7 @@ def min_window(s, t):
     need = Counter(t)
     missing = len(t)
     left = 0
-    best = ""
+    start, size = 0, len(s) + 1
     for right, ch in enumerate(s):
         if need[ch] > 0:
             missing -= 1
@@ -937,12 +937,12 @@ def min_window(s, t):
         while need[s[left]] < 0:
             need[s[left]] += 1
             left += 1
-        if not best or right - left + 1 < len(best):
-            best = s[left : right + 1]
+        if right - left + 1 < size:
+            start, size = left, right - left + 1
         need[s[left]] += 1
         missing += 1
         left += 1
-    return best`,
+    return s[start : start + size] if size <= len(s) else ""`,
         time: "O(n + m)",
         space: "O(alphabet)",
       },

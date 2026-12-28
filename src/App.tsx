@@ -72,8 +72,7 @@ export default function App() {
       : route.page === "play"
         ? "Play"
         : route.page === "question"
-          ? track?.items.find((p) => p.key === (id === "dsa" ? route.slug : `${id}:${route.slug}`))
-              ?.title
+          ? track?.items.find((p) => p.key === route.slug || p.key === `${id}:${route.slug}`)?.title
           : route.page === "practice"
             ? `${id.toUpperCase()} practice`
             : `${id.toUpperCase()} roadmap`;

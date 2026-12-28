@@ -295,7 +295,7 @@ INPUTS = {
     "kth-smallest-element-in-a-bst": search_tree_and_k,
     "implement-trie-prefix-tree": trie_operations,
     "search-suggestions-system": products,
-    "number-of-islands": lambda r: [grid(r, [0, 1])],
+    "number-of-islands": lambda r: [grid(r, ["0", "1"])],
     "pacific-atlantic-water-flow": lambda r: [grid(r, range(0, 5))],
     "network-delay-time": network,
     "course-schedule-ii": courses,

@@ -70,7 +70,7 @@ export const chapters13to17: DsaSolution[] = [
       },
       {
         q: "And for a general tree given as an edge list?",
-        a: "Search from any node to find the farthest one, then search from that: the second farthest distance is the diameter.",
+        a: "Search from any node to find the farthest one, then search again from there: the farthest distance found by this second search is the diameter.",
       },
     ],
   },
@@ -149,6 +149,7 @@ export const chapters13to17: DsaSolution[] = [
     ],
     edgeCases: [
       "All values negative: the answer is the largest single value, so do not start `best` at 0.",
+      "Recursion on a 10 000-deep chain exceeds Python's default limit; an explicit stack avoids that.",
       "The best path may be one node.",
     ],
     followUps: [
@@ -256,7 +257,7 @@ def kth_largest(nums, k):
     approaches: [
       {
         name: "Search every schedule",
-        idea: "Try each allowed letter, or idling, at every step, and remember states already solved. Exact, but only for tiny inputs.",
+        idea: "Try each allowed letter at every step, idling only when none is allowed (idling otherwise never helps), and remember states already solved. Exact, but only for tiny inputs.",
         code: `from functools import lru_cache
 
 def least_time(tasks, n):
@@ -327,7 +328,7 @@ def least_time(tasks, n):
     followUps: [
       {
         q: "Also return the schedule.",
-        a: "The heap simulation produces it: record each letter run, and an idle marker when the clock jumps.",
+        a: "The heap simulation produces it: keep the letter beside each count, record each one run, and add idle markers when the clock jumps.",
       },
       {
         q: "The tasks must run in the given order.",
@@ -372,8 +373,8 @@ def least_time(tasks, n):
         and is_bst(root.left)
         and is_bst(root.right)
     )`,
-        time: "O(n²)",
-        space: "O(n) for each list",
+        time: "O(n³) for a chain, as the lists are rebuilt at every level",
+        space: "O(n²) at most",
       },
       {
         name: "Pass the allowed range down",
@@ -412,6 +413,7 @@ def least_time(tasks, n):
     ],
     edgeCases: [
       "Equal values are not allowed here.",
+      "Recursion on a 10 000-deep chain exceeds Python's default limit; an explicit stack avoids that.",
       "Do not use the smallest or largest integer as the starting bound: a node may hold it.",
     ],
     followUps: [
@@ -492,7 +494,7 @@ def least_time(tasks, n):
     chapter: 16,
     slug: "implement-trie-prefix-tree",
     prompt:
-      "Build a structure with `insert(word)`, `search(word)` (was this exact word inserted?) and `starts_with(prefix)` (does any inserted word begin with it?).",
+      "Build a structure with `insert(word)`, `search(word)` (was this exact word inserted?) and `starts_with(prefix)` (does any inserted word begin with it?; LeetCode calls it `startsWith`).",
     constraints: [
       "1 ≤ length of word or prefix ≤ 2 000",
       "Lowercase letters.",
@@ -642,7 +644,7 @@ def least_time(tasks, n):
         node = node.get(letter, {}) if node else {}
         out.append(node.get("top", []))
     return out`,
-        time: "O(total letters) to build, then O(1) per keystroke",
+        time: "O(n log n) comparisons to sort and O(total letters) to build, then O(1) per keystroke",
         space: "O(total letters)",
       },
       {
@@ -681,17 +683,17 @@ def suggestions(products, word):
     chapter: 17,
     slug: "number-of-islands",
     prompt:
-      "A grid holds land (1) and water (0). Count the **islands**: groups of land joined up, down, left or right.",
-    constraints: ["1 ≤ rows, columns ≤ 300", "Each cell is 0 or 1."],
+      "A grid of **strings** holds land `'1'` and water `'0'`. Count the **islands**: groups of land joined up, down, left or right.",
+    constraints: ["1 ≤ rows, columns ≤ 300", "Each cell is the string '0' or '1', not a number."],
     call: "islands",
     params: ["grid"],
     cases: [
       {
         args: [
           [
-            [1, 1, 0, 0],
-            [1, 0, 0, 1],
-            [0, 0, 1, 1],
+            ["1", "1", "0", "0"],
+            ["1", "0", "0", "1"],
+            ["0", "0", "1", "1"],
           ],
         ],
         want: 2,
@@ -699,8 +701,8 @@ def suggestions(products, word):
       {
         args: [
           [
-            [1, 0],
-            [0, 1],
+            ["1", "0"],
+            ["0", "1"],
           ],
         ],
         want: 2,
@@ -718,7 +720,7 @@ def suggestions(products, word):
     label = {}
     for r, row in enumerate(grid):
         for c, cell in enumerate(row):
-            if cell:
+            if cell == "1":
                 label[(r, c)] = (r, c)
     changed = True
     while changed:
@@ -740,16 +742,16 @@ def suggestions(products, word):
     count = 0
     for r in range(rows):
         for c in range(cols):
-            if grid[r][c] != 1:
+            if grid[r][c] != "1":
                 continue
             count += 1
-            grid[r][c] = 0
+            grid[r][c] = "0"
             stack = [(r, c)]
             while stack:
                 x, y = stack.pop()
                 for i, j in ((x + 1, y), (x - 1, y), (x, y + 1), (x, y - 1)):
-                    if 0 <= i < rows and 0 <= j < cols and grid[i][j] == 1:
-                        grid[i][j] = 0
+                    if 0 <= i < rows and 0 <= j < cols and grid[i][j] == "1":
+                        grid[i][j] = "0"
                         stack.append((i, j))
     return count`,
         time: "O(rows · columns)",
@@ -769,7 +771,7 @@ def suggestions(products, word):
 
     for r, row in enumerate(grid):
         for c, cell in enumerate(row):
-            if not cell:
+            if cell != "1":
                 continue
             parent[(r, c)] = (r, c)
             for near in ((r - 1, c), (r, c - 1)):

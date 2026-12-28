@@ -1536,6 +1536,10 @@ a {
 .problem-title:hover {
   color: var(--accent);
 }
+/* Examples are long runs without spaces. */
+.lesson li code {
+  overflow-wrap: anywhere;
+}
 .solution-link {
   font-size: 13px;
 }
