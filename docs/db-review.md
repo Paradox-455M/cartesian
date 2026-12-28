@@ -54,7 +54,7 @@ Not run there: query plans and index choice (SQLite only), MySQL's schema syntax
 checkpoints, crash recovery and anything about MongoDB or DynamoDB.
 
 Not checked against a source: the dialect notes in problem follow-ups (date subtraction, `ROLLUP`,
-null-safe equality). Nobody else has reviewed the text.
+null-safe equality). No person has reviewed the text.
 
 ## Second pass
 

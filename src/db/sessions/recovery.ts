@@ -182,7 +182,10 @@ export const flushing = pySession<{ commits: number[]; every: number }>({
     });
     for (const commit of commits) {
       memory.push(commit);
-      const early = every === 1 ? " Its flush comes after: a durable commit flushes first." : "";
+      const early =
+        every === 1
+          ? " This model replies before it flushes. A real durable commit flushes, then replies."
+          : "";
       step("# acknowledged", `Commit ${commit} is reported as done.${early}`, show(), { flushes });
       if (memory.length === every) {
         disk.push(...memory);

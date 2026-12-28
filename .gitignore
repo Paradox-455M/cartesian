@@ -3,6 +3,7 @@ dist
 *.tsbuildinfo
 test-results
 playwright-report
+.vitest/
 .DS_Store
 
 # local research notes and third-party captures

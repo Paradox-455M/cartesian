@@ -1234,6 +1234,7 @@ CREATE INDEX ready_jobs ON jobs (id) WHERE state = 'ready';
 --   SELECT id FROM accounts WHERE id IN (?, ?) ORDER BY id FOR UPDATE;
 --   UPDATE accounts SET balance = balance - ? WHERE id = ?;
 --   UPDATE accounts SET balance = balance + ? WHERE id = ?;
+--   -- Any error, or an UPDATE that changes no row: ROLLBACK instead.
 --   COMMIT;`,
     accepts: `INSERT INTO accounts VALUES (1, 50), (2, 50);`,
     rejects: [
@@ -1285,8 +1286,9 @@ CREATE INDEX ready_jobs ON jobs (id) WHERE state = 'ready';
 );
 -- BEGIN;
 --   INSERT INTO payments ... ON CONFLICT (request_id) DO NOTHING;
---   -- 1 row: new request. Debit in this same transaction, and if the funds
---   --        are missing, UPDATE the status to 'declined'
+--   -- 1 row: new request. Debit in this same transaction with
+--   --        WHERE balance >= amount. 0 rows changed: the funds are missing,
+--   --        so UPDATE the status to 'declined'. Any error: ROLLBACK.
 --   -- 0 rows: a retry, read and return the stored status
 -- COMMIT;`,
     accepts: `INSERT INTO payments VALUES ('r1', 1, 500, 'accepted');
@@ -1330,7 +1332,7 @@ INSERT INTO payments VALUES ('r1', 1, 500, 'accepted') ON CONFLICT (request_id) 
     ],
     sqliteOnly: true,
     ddl: `CREATE TABLE entries (
-  id INTEGER PRIMARY KEY,
+  id INTEGER PRIMARY KEY CHECK (id > 0),
   account_id INTEGER NOT NULL,
   amount INTEGER NOT NULL CHECK (amount <> 0),
   note TEXT NOT NULL
@@ -1348,6 +1350,7 @@ BEGIN SELECT RAISE(ABORT, 'entries are permanent'); END;`,
 INSERT INTO entries VALUES (2, 7, -500, 'entered by mistake, reversed');`,
     rejects: [
       "UPDATE entries SET amount = 1 WHERE id = 1",
+      "INSERT INTO entries VALUES (-1, 7, 500, 'negative id')",
       "DELETE FROM entries WHERE id = 1",
       "INSERT OR REPLACE INTO entries VALUES (1, 7, 1, 'rewritten')",
     ],

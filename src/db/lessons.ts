@@ -171,7 +171,7 @@ export const dbLessons: Lesson[] = [
       {
         heading: "One row per group",
         body: [
-          "A column in `SELECT` should be grouped by or sit inside an aggregate, because a group of many rows has no single value otherwise. (PostgreSQL and MySQL also allow columns determined by a grouped primary key.) PostgreSQL and MySQL (in its default `ONLY_FULL_GROUP_BY` mode) reject the query; SQLite picks a value from some row.",
+          "A column in `SELECT` should be grouped by or sit inside an aggregate, because a group of many rows has no single value otherwise. PostgreSQL and MySQL (in its default `ONLY_FULL_GROUP_BY` mode) reject a query that breaks this rule; SQLite picks a value from some row. (PostgreSQL and MySQL also allow columns determined by a grouped primary key.)",
         ],
       },
       {
@@ -712,7 +712,7 @@ export const dbLessons: Lesson[] = [
       {
         heading: "Anomalies",
         body: [
-          "The SQL standard defines its levels by the first three. Lost update and write skew are not in that table.",
+          "The SQL standard defines its levels by the first three. Lost update and write skew are not part of those definitions.",
         ],
         bullets: [
           "**Dirty read**: seeing uncommitted data.",
