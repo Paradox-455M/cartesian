@@ -12,7 +12,7 @@ import { solutions } from "./solutions";
 import { solvedSlugs } from "./solutions/slugs";
 
 /** Chapters 1 to this one have a deep dive and two worked problems. */
-const DEEP = 12;
+const DEEP = 17;
 
 /** Passed as a file: with Node 25, a child reading stdin here can wait for ever. */
 function run(): Record<string, string> {
@@ -69,7 +69,8 @@ describe("worked DSA problems", () => {
         expect(list.length, s.slug).toBeGreaterThan(0);
       expect(s.approaches.length, s.slug).toBeGreaterThan(1);
       for (const c of s.cases) expect(c.args, s.slug).toHaveLength(s.params.length);
-      for (const a of s.approaches) expect(a.code, s.slug).toContain(`def ${s.call}(`);
+      for (const a of s.approaches)
+        expect(a.code, s.slug).toMatch(new RegExp(`(def|class) ${s.call}\\b`));
       const route = { track: "dsa", page: "question", slug: s.slug } as const;
       expect(parseHash(hrefFor(route))).toEqual(route);
     }
