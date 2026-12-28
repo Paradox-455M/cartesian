@@ -330,3 +330,22 @@ test("every worked DSA problem fits a phone screen", async ({ page }) => {
     expect(width, slug).toBeLessThanOrEqual(390);
   }
 });
+
+test("a phone gets a compact header, a chapter list and one-row playback controls", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto("/#/");
+  const list = page.getByRole("list", { name: "Chapters" });
+  await expect(list.getByRole("link")).toHaveCount(22);
+  await expect(page.getByRole("img", { name: "Topic roadmap" })).toBeHidden();
+  expect((await page.locator("header.top").boundingBox())!.height).toBeLessThanOrEqual(100);
+
+  await list.getByRole("link", { name: /^04 Search/ }).click();
+  const play = await page.locator(".transport .play").first().boundingBox();
+  const speed = await page.locator(".scrubber select").first().boundingBox();
+  expect(Math.abs(play!.y - speed!.y)).toBeLessThan(5);
+  expect(play!.height).toBeGreaterThanOrEqual(40);
+  const width = await page.evaluate(() => document.documentElement.scrollWidth);
+  expect(width).toBeLessThanOrEqual(390);
+});

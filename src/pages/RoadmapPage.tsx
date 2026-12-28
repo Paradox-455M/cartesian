@@ -46,6 +46,32 @@ export function RoadmapPage({
         <p className="muted">{track.text.roadmapIntro}</p>
       </header>
       <div className="roadmap-layout">
+        {/* A phone gets a list: the graph is far wider than the screen. CSS shows one of the two. */}
+        <ol className="roadmap-list" aria-label="Chapters">
+          {chapters.map((c) => {
+            const list = itemsFor(track, c.n);
+            const done = list.filter((q) => solved[q.key]).length;
+            const body = (
+              <>
+                <span className="rl-n">{String(c.n).padStart(2, "0")}</span>
+                <span className="rl-title">{c.title}</span>
+                <span className="rl-n">
+                  {c.n <= track.openCount ? `${done}/${list.length}` : "soon"}
+                </span>
+                <progress value={done} max={list.length || 1} aria-hidden />
+              </>
+            );
+            return (
+              <li key={c.n}>
+                {c.n <= track.openCount ? (
+                  <a href={hrefFor({ track: track.id, page: "chapter", n: c.n })}>{body}</a>
+                ) : (
+                  <span>{body}</span>
+                )}
+              </li>
+            );
+          })}
+        </ol>
         <div className="roadmap-scroll">
           <svg
             className="roadmap"

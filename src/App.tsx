@@ -140,13 +140,16 @@ export default function App() {
               </span>
             )}
           </a>
+        </nav>
+        <div className="top-tools">
           <button
             className="toc-trigger"
+            aria-label="Contents"
             onClick={() => setTocOpen(true)}
             aria-haspopup="dialog"
             aria-expanded={tocOpen}
           >
-            ☰ Contents
+            ☰<span className="toc-label"> Contents</span>
           </button>
           {n !== null && (
             <span className="chapter-step">
@@ -168,7 +171,7 @@ export default function App() {
               </a>
             </span>
           )}
-        </nav>
+        </div>
       </header>
 
       {!ready ? (
