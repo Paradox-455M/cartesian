@@ -12,7 +12,7 @@ import { solutions } from "./solutions";
 import { solvedSlugs } from "./solutions/slugs";
 
 /** Chapters 1 to this one have a deep dive and two worked problems. */
-const DEEP = 6;
+const DEEP = 12;
 
 /** Passed as a file: with Node 25, a child reading stdin here can wait for ever. */
 function run(): Record<string, string> {

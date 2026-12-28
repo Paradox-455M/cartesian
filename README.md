@@ -29,7 +29,7 @@ Switch between the four tracks with `DSA | HLD | LLD | DB` in the header.
 | -------- | ------------------------------- | --------------------------------------------- | -------------------------------------------- |
 | Chapters | 22                              | 20, Estimation through Observability          | 10, Objects through Testable Design          |
 | Sessions | 2 per chapter, stepping code    | 2 per chapter, tracing a request              | 2 per chapter, objects calling each other    |
-| Practice | 115 LeetCode, 12 worked here    | 48 design questions with worked solutions     | 20 design questions with class diagrams      |
+| Practice | 115 LeetCode, 24 worked here    | 48 design questions with worked solutions     | 20 design questions with class diagrams      |
 | Picture  | arrays, grids, trees, graphs, … | system diagrams and Mermaid architecture maps | object diagrams and Mermaid class diagrams   |
 
 **DB** (databases) has 12 chapters: SQL, keys and modelling, indexes, query plans, transactions,

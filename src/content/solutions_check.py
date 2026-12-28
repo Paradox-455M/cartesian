@@ -13,6 +13,32 @@ import sys
 ROUNDS = 300
 
 
+class ListNode:
+    def __init__(self, val=0, next=None):
+        self.val = val
+        self.next = next
+
+
+def linked(values):
+    head = None
+    for v in reversed(values):
+        head = ListNode(v, head)
+    return head
+
+
+def unlinked(head):
+    out = []
+    while head:
+        out.append(head.val)
+        assert len(out) <= 1000, "the list loops"
+        head = head.next
+    return out
+
+
+# Problems whose first argument and result are linked lists, written here as arrays.
+LINKED = {"reverse-linked-list", "remove-nth-node-from-end-of-list"}
+
+
 def letters(r, alphabet, lo, hi):
     return "".join(r.choice(alphabet) for _ in range(r.randint(lo, hi)))
 
@@ -53,6 +79,34 @@ def koko(r):
     return [piles, r.randint(len(piles), 40)]
 
 
+def grid(r, values, square=False):
+    rows = r.randint(1, 5)
+    cols = rows if square else r.randint(1, 5)
+    return [[r.choice(values) for _ in range(cols)] for _ in range(rows)]
+
+
+def list_and_n(r):
+    nums = ints(r, -9, 9, 1, 8)
+    return [nums, r.randint(1, len(nums))]
+
+
+def expression(r):
+    out = str(r.randint(0, 20))
+    for _ in range(r.randint(0, 4)):
+        out += r.choice("+-*") + str(r.randint(0, 20))
+    return [out]
+
+
+def base_and_power(r):
+    x = r.choice([-3.0, -2.0, -1.5, -0.5, 0.0, 0.5, 1.0, 1.1, 2.0, 3.0])
+    return [x, r.randint(0 if x == 0 else -12, 12)]
+
+
+def windows(r):
+    nums = ints(r, -9, 9, 1, 10)
+    return [nums, r.randint(1, len(nums))]
+
+
 # Random arguments for each problem, inside its constraints and small enough for brute force.
 INPUTS = {
     "contains-duplicate": lambda r: [ints(r, -6, 6, 1, 8)],
@@ -67,12 +121,27 @@ INPUTS = {
     "sort-colors": lambda r: [ints(r, 0, 2, 1, 10)],
     "longest-substring-without-repeating-characters": lambda r: [letters(r, "abcd ", 0, 10)],
     "minimum-window-substring": lambda r: [letters(r, "abc", 1, 10), letters(r, "abc", 1, 4)],
+    "spiral-matrix": lambda r: [grid(r, range(-9, 10))],
+    "rotate-image": lambda r: [grid(r, range(-9, 10), square=True)],
+    "reverse-linked-list": lambda r: [ints(r, -9, 9, 0, 8)],
+    "remove-nth-node-from-end-of-list": list_and_n,
+    "daily-temperatures": lambda r: [ints(r, 30, 40, 1, 10)],
+    "largest-rectangle-in-histogram": lambda r: [ints(r, 0, 8, 1, 10)],
+    "rotting-oranges": lambda r: [grid(r, [0, 1, 1, 1, 2])],
+    "sliding-window-maximum": windows,
+    "powx-n": base_and_power,
+    "different-ways-to-add-parentheses": expression,
+    "coin-change": lambda r: [r.sample(range(1, 10), r.randint(1, 3)), r.randint(0, 20)],
+    "longest-increasing-subsequence": lambda r: [ints(r, -9, 9, 1, 10)],
 }
 
 # For problems whose answer may come in any order.
 ANY_ORDER = {
     "3sum": lambda out: sorted(sorted(t) for t in out),
     "group-anagrams": lambda out: sorted(sorted(g) for g in out),
+    "different-ways-to-add-parentheses": sorted,
+    # Different multiplication orders differ in the last bits.
+    "powx-n": lambda out: float(f"{out:.9g}"),
 }
 
 
@@ -81,13 +150,16 @@ def check(problem):
     norm = ANY_ORDER.get(slug, lambda out: out)
     functions = []
     for code in problem["codes"]:
-        namespace = {}
+        namespace = {"ListNode": ListNode}
         exec(code, namespace)
         functions.append(namespace[problem["call"]])
 
     def run(fn, args):
         # Through JSON, so that tuples compare equal to the lists they were written as.
-        return norm(json.loads(json.dumps(fn(*copy.deepcopy(args)))))
+        args = copy.deepcopy(args)
+        if slug in LINKED:
+            return norm(unlinked(fn(linked(args[0]), *args[1:])))
+        return norm(json.loads(json.dumps(fn(*args))))
 
     for case in problem["cases"]:
         for i, fn in enumerate(functions):
