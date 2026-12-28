@@ -47,7 +47,7 @@ This directory is its own git repository. Do not stage, commit or clean unless a
 
 Routing is hash-based with no router library: `#/`, `#/practice`, `#/chapter/N`, the same under `#/hld`, `#/lld` and `#/db` likewise, plus `/question/<slug>` under HLD, LLD, DB and (for worked problems) DSA. Progress is in localStorage (`hooks/useProgress.ts`, versioned key) and shared by both tracks: DSA keys are the LeetCode slug, HLD keys are `hld:<slug>`, LLD keys `lld:<slug>`. Streaks and "Reset progress" cover all tracks. Review history is a second key (`hooks/useReviews.ts`); both go through `hooks/store.ts`.
 
-**DSA depth** (chapters 1 to 17 so far). Deep dives are `content/lessonDepth*.ts`, joined in `content/lessons/index.ts`. Worked problems are `content/solutions/` (two per chapter, prompts in our own words), shown at `#/question/<slug>`; add the slug to `solutions/slugs.ts` too. `solutions.test.ts` runs every approach on the examples and random inputs (generators in `content/solutions_check.py`) and raises `DEEP` as chapters are added. A DSA progress key is the bare slug.
+**DSA depth** (all 22 chapters). Deep dives are `content/lessonDepth*.ts`, joined in `content/lessons/index.ts`. Worked problems are `content/solutions/` (two per chapter, prompts in our own words), shown at `#/question/<slug>`; add the slug to `solutions/slugs.ts` too. `solutions.test.ts` runs every approach on the examples and random inputs (generators in `content/solutions_check.py`) and raises `DEEP` as chapters are added. A DSA progress key is the bare slug.
 
 ## HLD track (`src/hld/`)
 

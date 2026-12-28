@@ -203,6 +203,64 @@ def tasks(r):
     return [[r.choice("ABC") for _ in range(r.randint(1, 7))], r.randint(0, 3)]
 
 
+def network(r):
+    n = r.randint(1, 6)
+    times = [
+        [u, v, r.randint(0, 9)]
+        for u in range(1, n + 1)
+        for v in range(1, n + 1)
+        if u != v and r.random() < 0.4
+    ]
+    return [times, n, r.randint(1, n)]
+
+
+def courses(r):
+    n = r.randint(1, 6)
+    pairs = [[a, b] for a in range(n) for b in range(n) if a != b]
+    return [n, r.sample(pairs, min(len(pairs), r.randint(0, 7)))]
+
+
+def cities(r):
+    n = r.randint(1, 7)
+    m = [[int(i == j) for j in range(n)] for i in range(n)]
+    for i in range(n):
+        for j in range(i + 1, n):
+            m[i][j] = m[j][i] = int(r.random() < 0.25)
+    return [m]
+
+
+def tree_plus_one(r):
+    n = r.randint(3, 8)
+    edges = [[r.randint(1, v - 1), v] for v in range(2, n + 1)]
+    used = {tuple(e) for e in edges}
+    spare = [[a, b] for a in range(1, n + 1) for b in range(a + 1, n + 1) if (a, b) not in used]
+    edges.append(r.choice(spare))
+    r.shuffle(edges)
+    return [edges]
+
+
+def points(r):
+    found = {(r.randint(-9, 9), r.randint(-9, 9)) for _ in range(r.randint(1, 6))}
+    return [[list(p) for p in found]]
+
+
+def weighted(r):
+    """A connected graph: a random tree and a few more edges, with many equal weights."""
+    n = r.randint(2, 5)
+    pairs = [(r.randrange(v), v) for v in range(1, n)]
+    rest = [(a, b) for a in range(n) for b in range(a + 1, n) if (a, b) not in pairs]
+    pairs += r.sample(rest, min(len(rest), r.randint(0, 3)))
+    r.shuffle(pairs)
+    return [n, [[a, b, r.randint(1, 3)] for a, b in pairs]]
+
+
+def pairs_and_one(r):
+    values = r.sample(range(-20, 20), r.randint(1, 6))
+    nums = values[1:] * 2 + values[:1]
+    r.shuffle(nums)
+    return [nums]
+
+
 # Random arguments for each problem, inside its constraints and small enough for brute force.
 INPUTS = {
     "contains-duplicate": lambda r: [ints(r, -6, 6, 1, 8)],
@@ -239,6 +297,16 @@ INPUTS = {
     "search-suggestions-system": products,
     "number-of-islands": lambda r: [grid(r, [0, 1])],
     "pacific-atlantic-water-flow": lambda r: [grid(r, range(0, 5))],
+    "network-delay-time": network,
+    "course-schedule-ii": courses,
+    "number-of-provinces": cities,
+    "redundant-connection": tree_plus_one,
+    "min-cost-to-connect-all-points": points,
+    "find-critical-and-pseudo-critical-edges-in-minimum-spanning-tree": weighted,
+    "combination-sum": lambda r: [r.sample(range(2, 10), r.randint(1, 4)), r.randint(1, 16)],
+    "n-queens": lambda r: [r.randint(1, 6)],
+    "single-number": pairs_and_one,
+    "counting-bits": lambda r: [r.randint(0, 70)],
 }
 
 # For problems whose answer may come in any order.
@@ -247,6 +315,8 @@ ANY_ORDER = {
     "group-anagrams": lambda out: sorted(sorted(g) for g in out),
     "different-ways-to-add-parentheses": sorted,
     "pacific-atlantic-water-flow": sorted,
+    "combination-sum": lambda out: sorted(sorted(c) for c in out),
+    "n-queens": sorted,
     # Different multiplication orders differ in the last bits.
     "powx-n": lambda out: float(f"{out:.9g}"),
 }

@@ -11,8 +11,8 @@ import { problems } from "./problems";
 import { solutions } from "./solutions";
 import { solvedSlugs } from "./solutions/slugs";
 
-/** Chapters 1 to this one have a deep dive and two worked problems. */
-const DEEP = 17;
+/** Every chapter has a deep dive and two worked problems. */
+const DEEP = 22;
 
 /** Passed as a file: with Node 25, a child reading stdin here can wait for ever. */
 function run(): Record<string, string> {
